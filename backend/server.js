@@ -34,22 +34,27 @@ const app = express();
 connectDB();
 
 // Middleware
+const configuredOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((u) => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const corsOptions = {
   credentials: true,
-};
-
-// Allow all localhost / 127.0.0.1 origins in development
-if (process.env.NODE_ENV !== 'production') {
-  corsOptions.origin = (origin, callback) => {
-    if (!origin || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized) ||
+      /^https:\/\/med-access[a-z0-9-]*\.vercel\.app$/.test(normalized) ||
+      configuredOrigins.includes(normalized)
+    ) {
+      return callback(null, true);
     }
-  };
-} else {
-  corsOptions.origin = process.env.FRONTEND_URL || 'http://localhost:5173';
-}
+    console.warn(`[CORS] Blocked origin: ${origin}`);
+    return callback(new Error('Not allowed by CORS'));
+  },
+};
 
 app.use(cors(corsOptions));
 app.use(express.json());
