@@ -48,23 +48,69 @@ disease_metadata = {"stats": {}, "diseases": {}}
 ml_benchmark = {}
 
 
+def _rebuild_disease_model_fast():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import LabelEncoder
+    from train_model import generate_realistic_disease_data, all_symptoms
+    X, y_raw = generate_realistic_disease_data(samples_per_disease=160)
+    le = LabelEncoder()
+    y = le.fit_transform(y_raw)
+    clf = LogisticRegression(C=4.0, max_iter=500)
+    clf.fit(X, y)
+    joblib.dump(clf, MODEL_PATH, compress=3)
+    joblib.dump(le, LABEL_ENCODER_PATH, compress=3)
+    joblib.dump(all_symptoms, SYMPTOMS_PATH, compress=3)
+    return clf, le, list(all_symptoms)
+
+
 def load_resources():
     global model, label_encoder, risk_model, symptoms_list, disease_metadata, ml_benchmark
-    if os.path.exists(MODEL_PATH) and os.path.exists(SYMPTOMS_PATH):
-        model = joblib.load(MODEL_PATH)
-        symptoms_list = joblib.load(SYMPTOMS_PATH)
-        if os.path.exists(LABEL_ENCODER_PATH):
-            label_encoder = joblib.load(LABEL_ENCODER_PATH)
-        print(f"Ensemble model and {len(symptoms_list)} symptoms loaded.")
-    if os.path.exists(RISK_MODEL_PATH):
-        risk_model = joblib.load(RISK_MODEL_PATH)
-        print("Risk stratification GBR model loaded.")
+
     if os.path.exists(METADATA_PATH):
         with open(METADATA_PATH, "r", encoding="utf-8") as f:
             disease_metadata = json.load(f)
     if os.path.exists(BENCHMARK_PATH):
         with open(BENCHMARK_PATH, "r", encoding="utf-8") as f:
             ml_benchmark = json.load(f)
+
+    try:
+        if os.path.exists(MODEL_PATH) and os.path.exists(SYMPTOMS_PATH):
+            loaded_model = joblib.load(MODEL_PATH)
+            loaded_syms = joblib.load(SYMPTOMS_PATH)
+            loaded_le = joblib.load(LABEL_ENCODER_PATH) if os.path.exists(LABEL_ENCODER_PATH) else None
+            # Verify unpickled estimators can actually run inference on this sklearn version
+            _test_df = pd.DataFrame([np.zeros(len(loaded_syms), dtype=np.float32)], columns=loaded_syms)
+            _ = loaded_model.predict_proba(_test_df)
+            model, symptoms_list, label_encoder = loaded_model, loaded_syms, loaded_le
+            print(f"Ensemble model and {len(symptoms_list)} symptoms loaded.")
+        else:
+            raise FileNotFoundError("Missing model artifacts")
+    except Exception as e:
+        print(f"[AI] Rebuilding disease classifier for current Python/sklearn runtime ({e})...")
+        try:
+            model, label_encoder, symptoms_list = _rebuild_disease_model_fast()
+            print(f"[AI] Rebuilt disease classifier cleanly ({len(symptoms_list)} symptoms).")
+        except Exception as inner_e:
+            print(f"[AI] Disease model rebuild failed: {inner_e}")
+
+    try:
+        if os.path.exists(RISK_MODEL_PATH):
+            loaded_risk = joblib.load(RISK_MODEL_PATH)
+            _ = loaded_risk.predict(np.array([[34, 74, 118, 76, 98, 94, 6400, 0]], dtype=np.float32))
+            risk_model = loaded_risk
+            print("Risk stratification GBR model loaded.")
+        else:
+            raise FileNotFoundError("Missing risk_model.pkl")
+    except Exception as e:
+        print(f"[AI] Rebuilding risk model for current Python/sklearn runtime ({e})...")
+        try:
+            from train_model import train_risk_stratification_model
+            train_risk_stratification_model()
+            risk_model = joblib.load(RISK_MODEL_PATH)
+            print("[AI] Rebuilt risk stratification GBR model cleanly.")
+        except Exception as inner_e:
+            print(f"[AI] Risk model using clinical fallback estimator: {inner_e}")
+            risk_model = None
 
 
 @app.on_event("startup")
