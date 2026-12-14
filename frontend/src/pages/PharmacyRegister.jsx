@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import axios from 'axios';
+import { API_BASE_URL } from '../services/api.js';
 import { Pill } from 'lucide-react';
 
 const PharmacyRegister = () => {
@@ -36,8 +37,7 @@ const PharmacyRegister = () => {
 
     try {
       setLoading(true);
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-      const response = await axios.post(`${apiUrl}/pharmacies/register`, {
+      const response = await axios.post(`${API_BASE_URL}/pharmacies/register`, {
         pharmacyName: formData.pharmacyName,
         email: formData.email,
         password: formData.password,

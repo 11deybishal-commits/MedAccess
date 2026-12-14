@@ -18,6 +18,7 @@ import {
 import { AuthContext } from '../context/AuthContext.jsx';
 import { ClinicalStateContext } from '../context/ClinicalStateContext.jsx';
 import { reportService, appointmentService, biometricService } from '../services/authService.js';
+import { SERVER_ORIGIN } from '../services/api.js';
 import DigitalRxGenerator from '../components/DigitalRxGenerator.jsx';
 import {
   SegmentedRadialGauge,
@@ -161,10 +162,7 @@ const PatientPortal = () => {
     }
   };
 
-  const getAPIUrl = (path) => {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-    return baseUrl.replace('/api', '') + path;
-  };
+  const getAPIUrl = (path) => `${SERVER_ORIGIN}${path}`;
 
   const neuroRisk = Math.round(riskProfile?.neurodegenerative_risk ?? 12);
   const metabolicRisk = Math.round(riskProfile?.metabolic_inflammation_risk ?? 30);

@@ -9,6 +9,7 @@ import {
 import { GiHospitalCross, GiBed } from 'react-icons/gi';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
+import { API_BASE_URL } from '../services/api.js';
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ const AdminSettings = () => {
       const token = localStorage.getItem('token');
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/profile`,
+        `${API_BASE_URL}/admin/profile`,
         {
           method: 'PUT',
           headers: {

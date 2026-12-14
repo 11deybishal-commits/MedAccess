@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import axios from 'axios';
+import { API_BASE_URL } from '../services/api.js';
 import { Pill, ArrowUpRight } from 'lucide-react';
 
 const PharmacyLogin = () => {
@@ -23,8 +24,7 @@ const PharmacyLogin = () => {
 
     try {
       setLoading(true);
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-      const response = await axios.post(`${apiUrl}/pharmacies/login`, formData);
+      const response = await axios.post(`${API_BASE_URL}/pharmacies/login`, formData);
       if (response.data.success) {
         localStorage.setItem('pharmacy_token', response.data.token);
         localStorage.setItem('pharmacy_id', response.data.pharmacyId);

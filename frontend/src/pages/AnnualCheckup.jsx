@@ -4,6 +4,7 @@ import { CheckCircle2, Activity, ShieldCheck, HeartPulse, Calendar, Clock, FileT
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import { API_BASE_URL } from '../services/api.js';
 
 const packages = [
   {
@@ -42,8 +43,7 @@ const AnnualCheckup = () => {
     try {
       if (!selectedPackage) return;
       const amount = Number(selectedPackage.price.replace('$', '').replace(/,/g, ''));
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-      const orderRes = await axios.post(`${apiUrl}/payment/create-order`, { amount });
+      const orderRes = await axios.post(`${API_BASE_URL}/payment/create-order`, { amount });
 
       const options = {
         key: orderRes.data.key,

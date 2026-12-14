@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { LocationContext } from '../context/LocationContext.jsx';
 import MapComponent from '../components/MapComponent.jsx';
 import HospitalCard from '../components/HospitalCard.jsx';
-import { liveMapService } from '../services/api.js';
+import { liveMapService, API_BASE_URL } from '../services/api.js';
 
 const DEFAULT_COORDS = { lat: 28.6139, lng: 77.209, label: 'New Delhi (Default)' };
 
@@ -47,8 +47,7 @@ const Hospitals = () => {
 
   // Real-time Server-Sent Events subscription for live bed/ICU updates
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-    const es = new EventSource(`${apiBase}/hospitals/stream`);
+    const es = new EventSource(`${API_BASE_URL}/hospitals/stream`);
     esRef.current = es;
 
     es.onopen = () => setSseConnected(true);

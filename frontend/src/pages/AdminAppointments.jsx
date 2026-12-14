@@ -7,6 +7,7 @@ import {
 } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
+import { API_BASE_URL } from '../services/api.js';
 
 const AdminAppointments = () => {
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ const AdminAppointments = () => {
       const query = statusFilter ? `?status=${statusFilter}` : '';
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/appointments${query}`,
+        `${API_BASE_URL}/admin/appointments${query}`,
         {
           headers: { 'Authorization': `Bearer ${token}` },
         }
@@ -70,7 +71,7 @@ const AdminAppointments = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/appointments${query}`,
+        `${API_BASE_URL}/admin/appointments/${appointmentId}`,
         {
           method: 'PUT',
           headers: {

@@ -20,6 +20,7 @@ import {
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { authService } from '../services/authService.js';
+import { API_BASE_URL } from '../services/api.js';
 import axios from 'axios';
 
 const SPECIALTIES_LIST = [
@@ -108,8 +109,7 @@ const RegisterHospital = () => {
     if (!validateStep()) return;
     try {
       setLoading(true);
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-      const orderRes = await axios.post(`${apiUrl}/payment/create-order`, { amount: 99 });
+      const orderRes = await axios.post(`${API_BASE_URL}/payment/create-order`, { amount: 99 });
 
       const options = {
         key: orderRes.data.key,

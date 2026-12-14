@@ -5,8 +5,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { jsPDF } from 'jspdf';
 import { useNavigate } from 'react-router-dom';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/api$/, '') || 'http://localhost:5000';
+import { SERVER_ORIGIN as API_BASE_URL } from '../services/api.js';
 
 const doctorsList = [
   { id: 1, name: 'Dr. Julian Sterling', specialty: 'Neurosurgery', initials: 'JS', organImg: '/assets/organs/brain-3d.jpg' },
