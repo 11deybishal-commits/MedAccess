@@ -131,7 +131,7 @@ const PharmacyAdminDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#F4F5F7]">
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-600 to-cyan-600 text-white p-6">
         <div className="max-w-6xl mx-auto flex justify-between items-center">

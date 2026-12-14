@@ -1,127 +1,134 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { FiFilter, FiRefreshCw } from 'react-icons/fi';
+import { RefreshCw, Pill, Search, MapPin } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { LocationContext } from '../context/LocationContext.jsx';
 import PharmacyCard from '../components/PharmacyCard.jsx';
-import { pharmacyService } from '../services/authService.js';
+import MapComponent from '../components/MapComponent.jsx';
+import { liveMapService } from '../services/api.js';
+
+const DEFAULT_COORDS = { lat: 28.6139, lng: 77.209, label: 'New Delhi (Default)' };
 
 const Pharmacies = () => {
   const { location, getLocation } = useContext(LocationContext);
+  const [coords, setCoords] = useState(DEFAULT_COORDS);
+  const [cityQuery, setCityQuery] = useState('');
   const [pharmacies, setPharmacies] = useState([]);
   const [loading, setLoading] = useState(false);
   const [radius, setRadius] = useState(5000);
+  const [source, setSource] = useState('OpenStreetMap Live');
 
   useEffect(() => {
-    if (!location.latitude || !location.longitude) {
-      getLocation();
-    }
+    getLocation();
   }, []);
 
   useEffect(() => {
     if (location.latitude && location.longitude) {
-      fetchPharmacies();
+      setCoords({ lat: location.latitude, lng: location.longitude, label: 'Current GPS' });
     }
-  }, [location.latitude, location.longitude, radius]);
+  }, [location.latitude, location.longitude]);
 
-  const fetchPharmacies = async () => {
+  useEffect(() => {
+    fetchPharmacies(coords.lat, coords.lng, radius);
+  }, [coords.lat, coords.lng, radius]);
+
+  const fetchPharmacies = async (lat, lng, r) => {
     try {
       setLoading(true);
-      const response = await pharmacyService.getNearbyPharmacies(
-        location.latitude,
-        location.longitude,
-        radius
-      );
-      setPharmacies(response.data.pharmacies);
-    } catch (error) {
-      console.error('Error fetching pharmacies:', error);
+      const response = await liveMapService.getPharmacies(lat, lng, r);
+      setPharmacies(response.data.pharmacies || []);
+      setSource(response.data.source || 'OpenStreetMap Live');
+    } catch {
+      toast.error('Failed to load live pharmacies');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50 py-8 px-4"
-    >
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">Nearby Pharmacies</h1>
-          <p className="text-gray-600">Find pharmacies near your location</p>
-        </div>
+  const handleCitySearch = async (e) => {
+    e.preventDefault();
+    if (!cityQuery.trim()) return;
+    try {
+      const res = await liveMapService.geocode(cityQuery.trim());
+      const first = res.data?.places?.[0];
+      if (!first) return toast.warning('City not found');
+      setCoords({ lat: first.lat, lng: first.lng, label: first.displayName.split(',').slice(0, 2).join(', ') });
+    } catch {
+      toast.error('Geocoding failed');
+    }
+  };
 
-        {/* Filters */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="flex items-center gap-2">
-              <FiFilter className="text-gray-600" />
-              <label className="text-gray-700 font-medium">Search Radius (km):</label>
+  return (
+    <div className="min-h-screen bg-[#F4F5F7] text-[#111315] pt-28 pb-16 px-4 md:px-8">
+      <div className="max-w-[1440px] mx-auto space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0D7377]">
+              {source}
+            </span>
+            <h1 className="text-3xl md:text-4xl font-extrabold font-headline mt-1">
+              Nearby Pharmacies
+            </h1>
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3.5 h-3.5 text-[#0D7377]" /> {coords.label}
+            </p>
+          </div>
+
+          <form onSubmit={handleCitySearch} className="flex flex-wrap items-center gap-2 bg-white rounded-full p-1.5 border border-slate-200 shadow-sm">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                placeholder="Search any city..."
+                className="pl-9 pr-3 py-1.5 w-48 bg-[#F4F5F7] rounded-full text-xs border-0"
+              />
             </div>
             <select
               value={radius}
-              onChange={(e) => setRadius(parseInt(e.target.value))}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              onChange={(e) => setRadius(parseInt(e.target.value, 10))}
+              className="px-3 py-1.5 rounded-full bg-[#F4F5F7] border-0 text-xs font-semibold"
             >
               <option value={2000}>2 km</option>
               <option value={5000}>5 km</option>
               <option value={10000}>10 km</option>
               <option value={25000}>25 km</option>
             </select>
-            <button
-              onClick={fetchPharmacies}
-              className="flex items-center gap-2 ml-auto bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors"
-            >
-              <FiRefreshCw /> Refresh
+            <button type="submit" className="px-4 py-1.5 rounded-full bg-[#111315] text-white text-xs font-semibold">
+              Search
             </button>
-          </div>
+            <button
+              type="button"
+              onClick={() => fetchPharmacies(coords.lat, coords.lng, radius)}
+              className="w-8 h-8 rounded-full bg-[#0D7377] text-white flex items-center justify-center"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </form>
         </div>
 
-        {/* Pharmacies Grid */}
+        <div className="bg-white rounded-[28px] border border-slate-200/70 p-3 shadow-sm">
+          <MapComponent pharmacies={pharmacies} center={{ lat: coords.lat, lng: coords.lng }} height="380px" />
+        </div>
+
         {loading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <motion.div
-                key={i}
-                className="bg-gray-200 h-80 rounded-lg animate-pulse"
-              />
-            ))}
+          <div className="grid md:grid-cols-3 gap-5">
+            {[1, 2, 3].map((i) => <div key={i} className="h-56 bg-white rounded-[24px] animate-pulse" />)}
           </div>
         ) : pharmacies.length > 0 ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
-          >
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {pharmacies.map((pharmacy) => (
-              <motion.div
-                key={pharmacy.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <PharmacyCard pharmacy={pharmacy} userLocation={location} />
-              </motion.div>
+              <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} userLocation={{ latitude: coords.lat, longitude: coords.lng }} />
             ))}
-          </motion.div>
-        ) : (
-          <div className="bg-white p-12 rounded-lg text-center text-gray-600">
-            <p className="text-xl mb-4">No pharmacies found in selected radius</p>
-            <button
-              onClick={() => setRadius(25000)}
-              className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
-            >
-              Expand Search Area
-            </button>
           </div>
-        )}
-
-        {pharmacies.length > 0 && (
-          <div className="mt-8 text-center text-gray-600">
-            <p>Total pharmacies found: <strong>{pharmacies.length}</strong></p>
+        ) : (
+          <div className="bg-white rounded-[24px] border border-slate-200/70 p-12 text-center space-y-3">
+            <Pill className="w-8 h-8 text-[#0D7377] mx-auto" />
+            <p className="text-xs text-slate-500">No pharmacies returned for this radius.</p>
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

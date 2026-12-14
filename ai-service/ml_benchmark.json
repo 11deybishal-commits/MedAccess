@@ -1,0 +1,78 @@
+{
+  "ensemble": {
+    "model": "MedAccess Soft-Voting Ensemble",
+    "top1_accuracy": 99.48,
+    "top3_accuracy": 100.0,
+    "top5_accuracy": 100.0,
+    "macro_f1": 99.48,
+    "log_loss": 0.0219,
+    "train_seconds": 27.62
+  },
+  "models": [
+    {
+      "model": "Logistic Regression",
+      "top1_accuracy": 99.63,
+      "top3_accuracy": 100.0,
+      "top5_accuracy": 100.0,
+      "macro_f1": 99.63,
+      "log_loss": 0.0333,
+      "train_seconds": 0.69
+    },
+    {
+      "model": "Random Forest",
+      "top1_accuracy": 96.64,
+      "top3_accuracy": 99.37,
+      "top5_accuracy": 99.63,
+      "macro_f1": 96.65,
+      "log_loss": 1.1078,
+      "train_seconds": 1.24
+    },
+    {
+      "model": "Extra Trees",
+      "top1_accuracy": 93.66,
+      "top3_accuracy": 97.79,
+      "top5_accuracy": 98.31,
+      "macro_f1": 93.8,
+      "log_loss": 1.1356,
+      "train_seconds": 1.68
+    },
+    {
+      "model": "Neural Network (MLP)",
+      "top1_accuracy": 99.54,
+      "top3_accuracy": 100.0,
+      "top5_accuracy": 100.0,
+      "macro_f1": 99.54,
+      "log_loss": 0.0215,
+      "train_seconds": 5.86
+    },
+    {
+      "model": "LightGBM",
+      "top1_accuracy": 99.31,
+      "top3_accuracy": 99.89,
+      "top5_accuracy": 99.97,
+      "macro_f1": 99.31,
+      "log_loss": 0.0302,
+      "train_seconds": 8.11
+    },
+    {
+      "model": "XGBoost",
+      "top1_accuracy": 99.31,
+      "top3_accuracy": 99.91,
+      "top5_accuracy": 99.94,
+      "macro_f1": 99.31,
+      "log_loss": 0.0259,
+      "train_seconds": 10.06
+    },
+    {
+      "model": "MedAccess Soft-Voting Ensemble",
+      "top1_accuracy": 99.48,
+      "top3_accuracy": 100.0,
+      "top5_accuracy": 100.0,
+      "macro_f1": 99.48,
+      "log_loss": 0.0219,
+      "train_seconds": 27.62
+    }
+  ],
+  "risk_model_r2": 0.9397,
+  "trained_at": "2026-12-14 15:38:59"
+}

@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import connectDB from './config/db.js';
+import connectDB, { getDbMode } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -38,10 +38,10 @@ const corsOptions = {
   credentials: true,
 };
 
-// Allow all localhost origins in development
-if (process.env.NODE_ENV === 'development') {
+// Allow all localhost / 127.0.0.1 origins in development
+if (process.env.NODE_ENV !== 'production') {
   corsOptions.origin = (origin, callback) => {
-    if (!origin || /^http:\/\/localhost:\d+$/.test(origin)) {
+    if (!origin || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -83,7 +83,9 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.get('/health', (req, res) => {
   res.json({
     success: true,
-    message: 'MediAccess Server is running',
+    message: 'MedAccess Server is running',
+    database: getDbMode(),
+    oauthGoogleConfigured: Boolean(process.env.GOOGLE_CLIENT_ID),
     timestamp: new Date().toISOString(),
   });
 });

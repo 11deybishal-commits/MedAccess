@@ -1,493 +1,562 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useContext } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  FiActivity, FiSearch, FiShield, FiAlertTriangle, FiMapPin,
-  FiLayers, FiHeart, FiChevronLeft, FiChevronRight, FiWind, FiCpu
-} from 'react-icons/fi';
-import { GiBrain } from 'react-icons/gi';
-import { useNavigate } from 'react-router-dom';
+  Search,
+  SlidersHorizontal,
+  Brain,
+  Heart,
+  Wind,
+  Activity,
+  Droplets,
+  Layers,
+  Sparkles,
+  ChevronRight,
+  Stethoscope,
+  MapPin,
+  ShieldAlert,
+  Bookmark,
+} from 'lucide-react';
+import { ANATOMY_SYSTEMS, SYSTEM_LIST } from '../data/anatomyCatalog';
+import Anatomy3DStage from '../components/Anatomy3DStage';
+import TissueCutawayPanel from '../components/TissueCutawayPanel';
+import { ClinicalStateContext } from '../context/ClinicalStateContext';
+import {
+  ScatterProgressionChart,
+  BiomarkerRadarChart,
+  CircularAnalyzerRing,
+} from '../components/ClinicalCharts';
+import { aiService } from '../services/api';
 import { LocationContext } from '../context/LocationContext';
 import { hospitalService } from '../services/authService';
 import HospitalCard from '../components/HospitalCard';
 
-/* ─── Real Organ Image Data ──────────────────────────────────────────────────── */
-const anatomyData = {
-  neurology: {
-    id: 'neurology',
-    title: 'Neuropathology & Brain',
-    icon: <GiBrain className="text-4xl" />,
-    // High-quality real brain anatomy image (Wikimedia CC)
-    realImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/PurkinjeCell.jpg/640px-PurkinjeCell.jpg',
-    overlayImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/BrainCaudal.jpg/640px-BrainCaudal.jpg',
-    color: 'from-purple-600 to-indigo-700',
-    glowColor: 'rgba(99,102,241,0.5)',
-    iconColor: 'text-indigo-600',
-    bgColor: 'bg-indigo-50',
-    accent: '#6366f1',
-    tags: ['#1 Cause: Stroke', '15M cases/yr', 'Neuroplasticity'],
-    diseases: [
-      {
-        name: "Alzheimer's Disease",
-        symptoms: ['Memory loss', 'Confusion', 'Difficulty recognizing family'],
-        causes: 'Amyloid plaques and neurofibrillary tangles form in the brain, causing progressive neuron death and disruption of cognitive function.',
-        precautions: ['Mental exercises daily', 'Heart-healthy cardiovascular diet', 'Quality sleep 7-9 hrs', 'Social engagement'],
-        cures: 'No cure exists. Management via Cholinesterase inhibitors (Donepezil), Memantine, and continuous cognitive-behavioral therapy.',
-        affectedArea: 'Hippocampus & Prefrontal Cortex',
-        severity: 'Chronic/Progressive',
-      },
-      {
-        name: 'Migraine',
-        symptoms: ['Severe throbbing pain', 'Nausea', 'Sensitivity to light', 'Visual aura'],
-        causes: "Genetic and environmental factors cause abnormal brain activity affecting trigeminal nerve signal pathways and serotonin regulation.",
-        precautions: ['Identify & avoid triggers', 'Stay hydrated', 'Manage stress levels', 'Regular sleep schedule'],
-        cures: 'Triptans for acute relief, CGRP-antagonists for prevention, biofeedback therapy for long-term management.',
-        affectedArea: 'Trigeminal Nerve Pathways',
-        severity: 'Episodic',
-      },
-      {
-        name: 'Multiple Sclerosis (MS)',
-        symptoms: ['Vision loss', 'Chronic pain', 'Fatigue', 'Impaired coordination', 'Muscle weakness'],
-        causes: 'The immune system erroneously attacks the protective myelin sheath covering nerve fibers in the brain and spinal cord.',
-        precautions: ['Stress management techniques', 'Adequate Vitamin D (sun exposure)', 'Moderate exercise', 'Anti-inflammatory diet'],
-        cures: 'Immunosuppressants (Ocrelizumab), physical therapy, and muscle relaxants for symptom management.',
-        affectedArea: 'Myelin Sheath (CNS)',
-        severity: 'Auto-immune/Chronic',
-      },
-    ],
-  },
-  cardiology: {
-    id: 'cardiology',
-    title: 'Cardiovascular System',
-    icon: <FiHeart className="text-4xl" />,
-    realImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/SEM_blood_cells.jpg/640px-SEM_blood_cells.jpg',
-    overlayImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Blausen_0451_Heart_TomographicAnatomy.jpg/640px-Blausen_0451_Heart_TomographicAnatomy.jpg',
-    color: 'from-rose-500 to-red-700',
-    glowColor: 'rgba(239,68,68,0.5)',
-    iconColor: 'text-rose-500',
-    bgColor: 'bg-rose-50',
-    accent: '#f43f5e',
-    tags: ['#1 Global Killer', '18M deaths/yr', 'Preventable 80%'],
-    diseases: [
-      {
-        name: 'Coronary Artery Disease',
-        symptoms: ['Chest pain (Angina)', 'Shortness of breath', 'Fatigue', 'Cold sweats', 'Nausea'],
-        causes: "Atherosclerosis — plaque buildup (cholesterol, fat, calcium) narrows coronary arteries, severely restricting oxygenated blood flow to heart muscle.",
-        precautions: ['Heart-healthy Mediterranean diet', 'Regular cardiovascular exercise 150 min/week', 'No smoking', 'Monitor blood pressure & cholesterol'],
-        cures: 'Statins, Beta-blockers, Aspirin therapy; Angioplasty (balloon), Coronary Artery Bypass Grafting (CABG) for severe cases.',
-        affectedArea: 'Coronary Arteries & Myocardium',
-        severity: 'Life-threatening',
-      },
-      {
-        name: 'Arrhythmia',
-        symptoms: ['Fluttering in chest', 'Racing or slow heartbeat', 'Dizziness', 'Shortness of breath', 'Fainting'],
-        causes: "Electrical impulses coordinating heartbeats function abnormally due to electrolyte imbalances, structural heart disease, or genetic mutations.",
-        precautions: ['Limit caffeine & alcohol', 'Maintain healthy weight', 'Manage stress', 'Avoid stimulant medications'],
-        cures: 'Anti-arrhythmic drugs, Pacemakers, Implantable Cardioverter-Defibrillators (ICD), or catheter ablation procedures.',
-        affectedArea: 'Electrical Conduction System',
-        severity: 'Moderate to Severe',
-      },
-      {
-        name: 'Heart Failure',
-        symptoms: ['Shortness of breath with activity', 'Leg & ankle swelling', 'Rapid heartbeat', 'Chronic cough', 'Extreme fatigue'],
-        causes: "The heart muscle is weakened and can't pump sufficient blood to meet the body's demands — often a consequence of untreated CAD or hypertension.",
-        precautions: ['Monitor daily fluid & sodium intake', 'Track weight changes daily', 'Take medications faithfully', 'Elevate legs when resting'],
-        cures: 'ACE inhibitors, ARBs, Diuretics, Digoxin; surgical LVAD (heart pump) or cardiac transplant in end-stage cases.',
-        affectedArea: 'Left/Right Ventricular Muscle',
-        severity: 'Chronic/Progressive',
-      },
-    ],
-  },
-  orthopedics: {
-    id: 'orthopedics',
-    title: 'Orthopedics & Musculoskeletal',
-    icon: <FiLayers className="text-4xl" />,
-    realImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Cement_arthroplasty.jpg/640px-Cement_arthroplasty.jpg',
-    overlayImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Knee_diagram.svg/640px-Knee_diagram.svg',
-    color: 'from-slate-600 to-slate-900',
-    glowColor: 'rgba(100,116,139,0.5)',
-    iconColor: 'text-slate-800',
-    bgColor: 'bg-slate-100',
-    accent: '#475569',
-    tags: ['530M affected', 'Aging Population', 'Mobility Impact'],
-    diseases: [
-      {
-        name: 'Osteoarthritis',
-        symptoms: ['Joint pain & aching', 'Morning stiffness', 'Loss of flexibility', 'Bone spurs', 'Grating sensation'],
-        causes: 'Gradual, irreversible wearing down of articular cartilage at the ends of bones, causing bone-on-bone friction and inflammation.',
-        precautions: ['Maintain healthy body weight', 'Low-impact exercises (swimming, cycling)', 'Protect joints from injury', 'Physical therapy'],
-        cures: 'NSAIDs (ibuprofen), Corticosteroid injections, Physical therapy, Hyaluronic acid injections; Total joint replacement surgery.',
-        affectedArea: 'Articular Cartilage & Synovium',
-        severity: 'Chronic/Degenerative',
-      },
-      {
-        name: 'Muscular Dystrophy',
-        symptoms: ['Frequent falls', 'Difficulty rising from seated/lying', 'Muscle pain & stiffness', 'Progressive weakness', 'Learning difficulties'],
-        causes: 'Genetic mutations disrupt production of dystrophin — the protein that keeps muscle cells intact — causing progressive muscle fiber breakdown.',
-        precautions: ['Structured physical therapy', 'Low-impact stretching routines', 'Avoid overexertion', 'Respiratory support as needed'],
-        cures: 'No curative treatment. Corticosteroids (Prednisone), Eteplirsen (Exondys 51), heart & respiratory medications, and rigorous therapy.',
-        affectedArea: 'Skeletal Muscle Fibers (Systemic)',
-        severity: 'Genetic/Progressive',
-      },
-      {
-        name: 'Osteoporosis',
-        symptoms: ['Back pain from fractured vertebra', 'Gradual height loss', 'Stooped posture', 'Easily fractured bones', 'Bone fragility'],
-        causes: 'Bones lose calcium and phosphate mineral density at a rate faster than new bone formation, making them porous and brittle.',
-        precautions: ['Calcium (1200mg/day) & Vitamin D3 (800 IU/day)', 'Weight-bearing exercises', 'Avoid smoking & excess alcohol'],
-        cures: 'Bisphosphonates (Alendronate), Denosumab, Hormone therapies (Estrogen for women), Teriparatide for severe osteoporosis.',
-        affectedArea: 'Trabecular & Cortical Bone',
-        severity: 'Chronic/Preventable',
-      },
-    ],
-  },
-  pulmonology: {
-    id: 'pulmonology',
-    title: 'Pulmonology & Lungs',
-    icon: <FiWind className="text-4xl" />,
-    realImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Lungs_open.jpg/640px-Lungs_open.jpg',
-    overlayImage: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Alveolus_diagram.svg/640px-Alveolus_diagram.svg',
-    color: 'from-sky-500 to-blue-800',
-    glowColor: 'rgba(14,165,233,0.5)',
-    iconColor: 'text-sky-600',
-    bgColor: 'bg-sky-50',
-    accent: '#0ea5e9',
-    tags: ['COPD 328M', 'Asthma 339M', 'COVID variants'],
-    diseases: [
-      {
-        name: 'COPD',
-        symptoms: ['Chronic cough with mucus', 'Shortness of breath', 'Wheezing', 'Chest tightness', 'Frequent respiratory infections'],
-        causes: 'Long-term exposure to irritants (primarily cigarette smoke) destroys alveoli and inflames bronchial tubes, permanently reducing airflow.',
-        precautions: ['Quit smoking (primary)', 'Avoid air pollution & chemical fumes', 'Annual flu & pneumococcal vaccines'],
-        cures: 'Bronchodilators (Salbutamol), Corticosteroids inhaled, Supplemental oxygen therapy, Pulmonary rehabilitation programs.',
-        affectedArea: 'Bronchi & Alveoli',
-        severity: 'Chronic/Irreversible',
-      },
-      {
-        name: 'Asthma',
-        symptoms: ['Wheezing', 'Shortness of breath', 'Chest tightness', 'Sleep-disrupting cough', 'Exercise intolerance'],
-        causes: 'Chronic inflammation of bronchial tubes causes airway hyper-responsiveness to triggers like allergens, cold air, or exercise.',
-        precautions: ['Identify & avoid personal triggers', 'Use air purifiers indoors', 'Annual flu vaccination', 'Monitor peak flow readings'],
-        cures: 'Short-acting β2-agonists (SABA), Inhaled Corticosteroids (ICS), Leukotriene modifiers; Biologic therapies for severe cases.',
-        affectedArea: 'Bronchial Airways',
-        severity: 'Chronic/Manageable',
-      },
-      {
-        name: 'Pneumonia',
-        symptoms: ['High fever & chills', 'Productive cough', 'Chest pain when breathing', 'Rapid breathing', 'Low oxygen saturation'],
-        causes: 'Bacterial (Streptococcus pneumoniae), viral, or fungal infection causes fluid & pus to fill the air sacs (alveoli) in one or both lungs.',
-        precautions: ['Pneumococcal & flu vaccination', 'Regular handwashing', 'Avoid smoking', 'Maintain strong immune system'],
-        cures: 'Antibiotics (Amoxicillin, Azithromycin for bacterial), antivirals, hospitalization with IV antibiotics & oxygen for severe cases.',
-        affectedArea: 'Alveoli (Air Sacs)',
-        severity: 'Acute/Potentially Fatal',
-      },
-    ],
-  },
+const RAIL_ICONS = {
+  gastroenterology: Activity,
+  cardiology: Heart,
+  neurology: Brain,
+  nephrology: Droplets,
+  pulmonology: Wind,
+  hepatology: Layers,
+  orthopedics: SlidersHorizontal,
 };
-
-/* ─── Live Typing Ticker Hook ────────────────────────────────────────────────── */
-const useTypewriter = (text, speed = 35) => {
-  const [displayed, setDisplayed] = useState('');
-  useEffect(() => {
-    setDisplayed('');
-    let i = 0;
-    const interval = setInterval(() => {
-      if (i < text.length) {
-        setDisplayed(text.slice(0, i + 1));
-        i++;
-      } else {
-        clearInterval(interval);
-      }
-    }, speed);
-    return () => clearInterval(interval);
-  }, [text, speed]);
-  return displayed;
-};
-
-/* ─── Pulse Ring Component ───────────────────────────────────────────────────── */
-const PulseRings = ({ color }) => (
-  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-    {[1, 1.5, 2].map((scale, i) => (
-      <motion.div
-        key={i}
-        className="absolute rounded-full border"
-        style={{ borderColor: color, width: '60%', height: '60%' }}
-        animate={{ scale: [scale, scale + 0.4], opacity: [0.5, 0] }}
-        transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.8, ease: 'easeOut' }}
-      />
-    ))}
-  </div>
-);
-
-const SYSTEM_KEYS = Object.keys(anatomyData);
 
 const InteractiveAnatomy = () => {
-  const [activeTab, setActiveTab] = useState('neurology');
-  const [activeDisease, setActiveDisease] = useState(0);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [overlayVisible, setOverlayVisible] = useState(false);
-  const { location, getLocation } = useContext(LocationContext);
-  const [hospitals, setHospitals] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const initialSys = searchParams.get('system');
+  const [systemId, setSystemId] = useState(
+    initialSys && ANATOMY_SYSTEMS[initialSys] ? initialSys : 'neurology'
+  );
+  const [isPartitioned, setIsPartitioned] = useState(false);
+  const [selectedPart, setSelectedPart] = useState(null);
+  const [selectedDiseaseIdx, setSelectedDiseaseIdx] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [geminiInfo, setGeminiInfo] = useState(null);
+  const [loadingGemini, setLoadingGemini] = useState(false);
+  const { location, getLocation } = useContext(LocationContext);
+  const { riskProfile, vitals } = useContext(ClinicalStateContext);
+  const [hospitals, setHospitals] = useState([]);
 
-  const currentSystem = anatomyData[activeTab];
-  const disease = currentSystem.diseases[activeDisease];
-  const typedCauses = useTypewriter(disease.causes, 25);
+  const system = ANATOMY_SYSTEMS[systemId];
+  const activeDisease = system.diseases[selectedDiseaseIdx] || system.diseases[0];
+  const dynamicScore = Math.round(riskProfile?.organ_scores?.[systemId] ?? riskProfile?.ai_analyzer_confidence ?? system.scanScore);
+  const dynamicPressure = Math.max(
+    18,
+    Math.min(
+      92,
+      Math.round(
+        system.pressureValue +
+          (vitals.systolic_bp - 118) * 0.45 +
+          (vitals.heart_rate - 76) * 0.25 +
+          (98 - vitals.spo2) * 1.8
+      )
+    )
+  );
+  const dynamicRadarAxes = system.radarAxes.map((axis, idx) => ({
+    ...axis,
+    value: Math.max(
+      0.35,
+      Math.min(
+        0.98,
+        axis.value * (0.85 + dynamicScore / 650) + (idx % 2 === 0 ? (vitals.daily_steps - 6000) / 80000 : (98 - vitals.spo2) * -0.02)
+      )
+    ),
+  }));
 
-  useEffect(() => { if (!location.latitude) getLocation(); }, []);
   useEffect(() => {
-    setImgLoaded(false);
-    setActiveDisease(0);
-    setOverlayVisible(false);
-  }, [activeTab]);
+    const paramSys = searchParams.get('system');
+    if (paramSys && ANATOMY_SYSTEMS[paramSys] && paramSys !== systemId) {
+      setSystemId(paramSys);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    setSelectedPart(system.parts[0]);
+    setSelectedDiseaseIdx(0);
+    setGeminiInfo(null);
+  }, [systemId]);
+
+  useEffect(() => {
+    if (!location.latitude) getLocation();
+  }, []);
 
   useEffect(() => {
     if (location.latitude && location.longitude) {
-      hospitalService.getNearbyHospitals(location.latitude, location.longitude, 50000)
-        .then(r => setHospitals(r.data.hospitals.slice(0, 3)))
-        .catch(e => console.error(e));
+      hospitalService
+        .getNearbyHospitals(location.latitude, location.longitude, 50000)
+        .then((r) => setHospitals(r.data.hospitals.slice(0, 3)))
+        .catch(() => {});
     }
-  }, [location.latitude, activeTab]);
+  }, [location.latitude]);
 
-  const currentIdx = SYSTEM_KEYS.indexOf(activeTab);
-  const goPrev = () => setActiveTab(SYSTEM_KEYS[(currentIdx - 1 + SYSTEM_KEYS.length) % SYSTEM_KEYS.length]);
-  const goNext = () => setActiveTab(SYSTEM_KEYS[(currentIdx + 1) % SYSTEM_KEYS.length]);
+  const selectSystem = (id) => {
+    setSystemId(id);
+    setIsPartitioned(false);
+    setSearchParams({ system: id });
+  };
+
+  const fetchFieldInfo = async (part, diseaseName) => {
+    setLoadingGemini(true);
+    try {
+      const res = await aiService.getMedicalInfo({
+        organ: system.specialty,
+        structure: part?.name || system.shortName,
+        nerve: part?.nerveLabel,
+        disease: diseaseName || activeDisease?.name,
+      });
+      setGeminiInfo(res.data?.data || null);
+    } catch {
+      setGeminiInfo(null);
+    } finally {
+      setLoadingGemini(false);
+    }
+  };
+
+  const handleSelectPart = (part) => {
+    setSelectedPart(part);
+    fetchFieldInfo(part, activeDisease?.name);
+  };
+
+  const filteredParts = searchTerm.trim()
+    ? system.parts.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.nerveLabel.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : system.parts;
 
   return (
-    <div className="bg-white min-h-screen pt-28 pb-20 font-body text-slate-800">
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12">
+    <div className="min-h-screen bg-[#F3F5F8] text-[#111315] pt-28 pb-16 px-4 md:px-8 overflow-x-hidden">
+      <div className="max-w-[1440px] mx-auto space-y-6">
+        {/* Top HOSPITY Header Row */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">
+              <span className="text-[#0F2958] border-b-2 border-[#0F2958] pb-0.5">BODY SYSTEMS</span>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/patient-portal')} className="hover:text-[#0066FF]">
+                LABS
+              </button>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/ai-assistant')} className="hover:text-[#0066FF]">
+                RECOMMENDATIONS
+              </button>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold font-headline tracking-tight text-[#111315]">
+              {system.title}
+            </h1>
+          </div>
 
-        {/* Header */}
-        <div className="text-center mb-16">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center justify-center space-x-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-full font-bold uppercase tracking-widest text-xs mb-6 border border-blue-100/50">
-            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-            <span>Live Interactive 3D Teacher</span>
-          </motion.div>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            className="text-4xl md:text-6xl font-extrabold font-headline text-slate-900 tracking-tight">
-            Virtual Anatomy <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Explorer</span>
-          </motion.h1>
-          <p className="max-w-xl mx-auto mt-6 text-slate-500 font-medium text-lg">
-            Real organ imagery with live rotating 3D views, AI-powered disease analysis, and pinpointed specialist recommendations.
-          </p>
-        </div>
-
-        {/* System Selector */}
-        <div className="flex flex-wrap justify-center gap-3 mb-16">
-          {Object.values(anatomyData).map(sys => (
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search nerves or parts..."
+                className="w-60 sm:w-72 pl-10 pr-4 py-2.5 rounded-full bg-white border border-slate-200/80 text-xs font-medium focus:outline-none focus:border-[#0066FF] shadow-sm"
+              />
+            </div>
             <button
-              key={sys.id}
-              onClick={() => setActiveTab(sys.id)}
-              className={`flex items-center gap-3 px-6 py-3.5 rounded-full font-bold transition-all border-2 shadow-sm text-sm
-                ${activeTab === sys.id
-                  ? `bg-gradient-to-r ${sys.color} text-white border-transparent shadow-[0_10px_30px_rgba(0,0,0,0.15)] scale-105`
-                  : 'bg-white text-slate-600 border-slate-100 hover:border-slate-300 hover:bg-slate-50'}`}
+              type="button"
+              onClick={() => setIsPartitioned((v) => !v)}
+              title="Toggle Nerve Dissection"
+              className={`w-10 h-10 rounded-full border flex items-center justify-center shadow-sm transition-colors ${
+                isPartitioned
+                  ? 'bg-[#0F2958] text-white border-[#0F2958]'
+                  : 'bg-white text-slate-700 border-slate-200/80 hover:border-[#0066FF]'
+              }`}
             >
-              <div className="text-3xl flex items-center">{sys.icon}</div>
-              <span>{sys.title}</span>
+              <SlidersHorizontal className="w-4 h-4" />
             </button>
-          ))}
+          </div>
         </div>
 
-        {/* Main Panel */}
-        <div className={`rounded-[3rem] p-6 md:p-12 border ${currentSystem.bgColor} border-white shadow-2xl transition-colors duration-500`}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-
-            {/* ── LEFT: Real Rotating 3D Organ Image ── */}
-            <AnimatePresence mode="wait">
-              <motion.div key={activeTab}
-                initial={{ opacity: 0, rotateY: 90, scale: 0.9 }}
-                animate={{ opacity: 1, rotateY: 0, scale: 1 }}
-                exit={{ opacity: 0, rotateY: -90, scale: 0.9 }}
-                transition={{ duration: 0.6, type: 'spring', bounce: 0.3 }}
-                className="relative"
-                style={{ perspective: '1200px' }}
-              >
-                {/* Image Container */}
-                <div className="relative aspect-square rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white/60"
-                  style={{ boxShadow: `0 30px 80px ${currentSystem.glowColor}, 0 0 0 1px rgba(255,255,255,0.5)` }}>
-
-                  {/* Blur Placeholder */}
-                  {!imgLoaded && (
-                    <div className={`absolute inset-0 bg-gradient-to-br ${currentSystem.color} animate-pulse`} />
-                  )}
-
-                  {/* 🔵 Real Organ Image — continuous 3D rotation */}
-                  <motion.img
-                    src={currentSystem.realImage}
-                    alt={currentSystem.title}
-                    onLoad={() => setImgLoaded(true)}
-                    className="w-full h-full object-cover"
-                    animate={{
-                      rotateY: [0, 12, 0, -12, 0],
-                      rotateX: [0, 4, 0, -4, 0],
-                      scale: [1, 1.04, 1, 1.04, 1],
-                    }}
-                    transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-                    style={{ transformStyle: 'preserve-3d' }}
-                  />
-
-                  {/* Gradient Overlay */}
-                  <div className={`absolute inset-0 bg-gradient-to-t ${currentSystem.color} opacity-30 pointer-events-none`} />
-
-                  {/* Scan Line */}
-                  <motion.div
-                    className={`absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent ${currentSystem.color.includes('indigo') ? 'via-indigo-400/60' : currentSystem.color.includes('rose') ? 'via-rose-400/60' : 'via-blue-400/60'} to-transparent`}
-                    animate={{ top: ['0%', '100%', '0%'] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                  />
-
-                  {/* Pulse Rings */}
-                  <PulseRings color={currentSystem.accent} />
-
-                  {/* Overlay Toggle Btn */}
-                  <button onClick={() => setOverlayVisible(v => !v)}
-                    className="absolute top-4 right-4 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 border border-white shadow-lg hover:bg-white transition-colors flex items-center gap-1.5 z-20">
-                    <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${overlayVisible ? 'bg-emerald-500' : 'bg-blue-500'}`} />
-                    {overlayVisible ? 'Diagram View' : 'Anatomy View'}
-                  </button>
-
-                  {/* Overlay Image Fade */}
-                  <AnimatePresence>
-                    {overlayVisible && (
-                      <motion.img
-                        key="overlay"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 0.7 }}
-                        exit={{ opacity: 0 }}
-                        src={currentSystem.overlayImage}
-                        alt="anatomy diagram"
-                        className="absolute inset-0 w-full h-full object-contain mix-blend-multiply"
-                      />
+        {/* Main 3-Column HOSPITY Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT: Vertical Body Systems Icon Rail + Center 3D Stage */}
+          <div className="lg:col-span-7 flex flex-col sm:flex-row gap-5 items-stretch">
+            {/* Vertical Floating Icon Rail matching Image 4 */}
+            <div className="flex sm:flex-col items-center justify-center gap-2.5 bg-white/80 backdrop-blur-md rounded-full sm:rounded-[32px] p-2.5 border border-slate-200/70 shadow-sm shrink-0">
+              {SYSTEM_LIST.map((sys) => {
+                const Icon = RAIL_ICONS[sys.id] || Activity;
+                const active = sys.id === systemId;
+                return (
+                  <button
+                    key={sys.id}
+                    type="button"
+                    title={sys.shortName}
+                    onClick={() => selectSystem(sys.id)}
+                    className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+                      active
+                        ? 'bg-[#0F2958] text-white shadow-md scale-105'
+                        : 'bg-[#F3F5F8] text-slate-500 hover:text-[#0F2958] hover:bg-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {active && (
+                      <span className="absolute -right-0.5 top-1 w-2 h-2 rounded-full bg-[#0066FF] ring-2 ring-white" />
                     )}
-                  </AnimatePresence>
-                </div>
-
-                {/* System Tags */}
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {currentSystem.tags.map(tag => (
-                    <span key={tag} className={`px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r ${currentSystem.color} text-white shadow-sm`}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Prev / Next system nav */}
-                <div className="flex justify-between mt-4">
-                  <button onClick={goPrev} className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold text-sm transition-colors">
-                    <FiChevronLeft /> Prev System
                   </button>
-                  <button onClick={goNext} className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold text-sm transition-colors">
-                    Next System <FiChevronRight />
-                  </button>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                );
+              })}
+            </div>
 
-            {/* ── RIGHT: Disease Info & Live Analysis ── */}
-            <div className="space-y-6">
-              {/* Disease Selector Tabs */}
-              <div className="flex gap-2 p-1.5 bg-white/60 backdrop-blur-md rounded-2xl border border-white flex-wrap">
-                {currentSystem.diseases.map((d, i) => (
-                  <button key={i} onClick={() => setActiveDisease(i)}
-                    className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-                      activeDisease === i ? 'bg-white shadow-md text-slate-900' : 'text-slate-500 hover:text-slate-700'
-                    }`}>
-                    {d.name}
+            {/* Center Orbital 3D Organ & Nerve Dissection Stage */}
+            <div className="flex-1 bg-white/60 rounded-[32px] border border-white p-4 md:p-6 shadow-[0_8px_30px_rgba(15,23,42,0.03)]">
+              <Anatomy3DStage
+                systemId={systemId}
+                selectedPartId={selectedPart?.id}
+                isPartitioned={isPartitioned}
+                onTogglePartition={setIsPartitioned}
+                onSelectPart={handleSelectPart}
+              />
+
+              <div className="mt-4 pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-500">
+                <button
+                  type="button"
+                  onClick={() => fetchFieldInfo(selectedPart, activeDisease?.name)}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0F2958] hover:text-[#0066FF]"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Query Gemini Clinical Field Info</span>
+                </button>
+                <span className="font-medium">Drag to rotate • Click organ to dissect</span>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: HOSPITY Clinical Telemetry & Nerve Cutaway Cards */}
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-12 gap-4">
+            {/* Scatter Progression + Pressure + Radar Card (7 cols) */}
+            <div className="sm:col-span-7 space-y-4">
+              <div className="bg-white rounded-[24px] border border-slate-200/70 p-5 shadow-sm">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111315] text-center mb-1">
+                  {system.primaryMetricLabel}
+                </h3>
+                <ScatterProgressionChart points={system.scatterPoints} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* Vertical Pressure Gauge */}
+                <div className="bg-white rounded-[24px] border border-slate-200/70 p-4 shadow-sm flex flex-col items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-center text-[#111315] leading-tight">
+                    {system.pressureLabel}
+                  </span>
+                  <div className="my-2 flex flex-col items-center gap-1">
+                    <span className="text-[10px] font-semibold text-slate-500">{system.pressureMax}</span>
+                    <div className="relative h-24 w-10 flex items-center justify-center">
+                      <svg viewBox="0 0 40 96" className="w-full h-full">
+                        <path d="M 4 48 Q 20 38 36 48" fill="none" stroke="#94a3b8" strokeWidth="1.2" />
+                        <line x1="20" y1="6" x2="20" y2="90" stroke="#0F2958" strokeWidth="1.5" />
+                        <circle
+                          cx="20"
+                          cy={88 - (dynamicPressure / 100) * 76}
+                          r="6"
+                          fill="#93c5fd"
+                          stroke="#0F2958"
+                          strokeWidth="1.5"
+                        />
+                      </svg>
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-500">{system.pressureMin}</span>
+                  </div>
+                </div>
+
+                {/* Radar Biomarker Profile */}
+                <div className="bg-white rounded-[24px] border border-slate-200/70 p-4 shadow-sm flex flex-col items-center">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-center text-[#111315] leading-tight">
+                    {system.radarLabel}
+                  </span>
+                  <BiomarkerRadarChart axes={dynamicRadarAxes} />
+                </div>
+              </div>
+            </div>
+
+            {/* Nerve / Tissue Cutaway (unique per organ) + Live ML AI Analyzer */}
+            <div className="sm:col-span-5 space-y-4">
+              <TissueCutawayPanel
+                systemId={systemId}
+                tags={system.cutawayTags}
+                footerLabel={`${selectedPart?.nerveCode || ''}: ${selectedPart?.nerveLabel || ''}`}
+              />
+
+              <div className="bg-white rounded-[24px] border border-slate-200/70 p-5 shadow-sm flex flex-col items-center justify-center">
+                <CircularAnalyzerRing score={dynamicScore} label="AI ANALYZER" />
+                <span className="mt-1 text-[10px] text-slate-400 text-center">
+                  Live ML • HR {vitals.heart_rate} • SpO2 {vitals.spo2}%
+                </span>
+              </div>
+            </div>
+
+            {/* Recommended Doctors Card (Full 12 cols) */}
+            <div className="sm:col-span-12 bg-white rounded-[24px] border border-slate-200/70 p-5 shadow-sm">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111315] mb-3">
+                Recommended Doctors
+              </h3>
+              <div className="divide-y divide-slate-100">
+                {system.doctors.map((doc) => (
+                  <button
+                    key={doc.name}
+                    type="button"
+                    onClick={() => navigate('/appointments')}
+                    className="w-full py-2.5 flex items-center justify-between gap-3 hover:bg-[#F7F8FA] rounded-xl px-2 transition-colors text-left"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#0F2958] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {doc.avatar}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#111315] truncate">{doc.name}</div>
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                          {doc.specialty}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold ${
+                          doc.statusTone === 'green'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-blue-50 text-[#0F2958]'
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            doc.statusTone === 'green' ? 'bg-emerald-500' : 'bg-[#0066FF]'
+                          }`}
+                        />
+                        {doc.status}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </div>
                   </button>
                 ))}
               </div>
-
-              <AnimatePresence mode="wait">
-                <motion.div key={activeDisease + activeTab} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.35 }} className="space-y-5">
-                  <div>
-                    <h2 className="text-3xl font-extrabold font-headline text-slate-900">{disease.name}</h2>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <span className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-50 text-blue-700 border border-blue-100">{disease.affectedArea}</span>
-                      <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full ${
-                        disease.severity.includes('fatal') || disease.severity.includes('Progressive') ? 'bg-red-50 text-red-700 border border-red-100' :
-                        disease.severity.includes('Chronic') ? 'bg-amber-50 text-amber-700 border border-amber-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                      }`}>{disease.severity}</span>
-                    </div>
-                  </div>
-
-                  {/* Live Typewriter Causes */}
-                  <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center text-red-500 flex-shrink-0">
-                        <FiAlertTriangle />
-                      </div>
-                      <h4 className="font-bold text-slate-800">Biological Cause</h4>
-                      <span className="ml-auto flex items-center gap-1 text-[9px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" /> Live Analysis
-                      </span>
-                    </div>
-                    <p className="text-slate-600 leading-relaxed text-sm min-h-[60px]">
-                      {typedCauses}
-                      <motion.span animate={{ opacity: [1, 0] }} transition={{ duration: 0.5, repeat: Infinity }}>|</motion.span>
-                    </p>
-                  </div>
-
-                  {/* Symptoms */}
-                  <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-9 h-9 rounded-full bg-amber-50 flex items-center justify-center text-amber-500"><FiSearch /></div>
-                      <h4 className="font-bold text-slate-800">Identifying Symptoms</h4>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {disease.symptoms.map(sym => (
-                        <motion.span key={sym} whileHover={{ scale: 1.05 }} className="px-3 py-1.5 bg-slate-50 border border-slate-100 rounded-lg text-xs font-semibold text-slate-700 cursor-default">{sym}</motion.span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Prevention & Treatment Grid */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
-                      <h4 className="font-bold text-slate-800 flex items-center gap-2 mb-3 text-sm"><FiShield className="text-blue-500" /> Prevention</h4>
-                      <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4 marker:text-blue-400">
-                        {disease.precautions.map(pre => <li key={pre}>{pre}</li>)}
-                      </ul>
-                    </div>
-                    <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
-                      <h4 className="font-bold text-slate-800 flex items-center gap-2 mb-3 text-sm"><FiActivity className="text-emerald-500" /> Treatment</h4>
-                      <p className="text-xs text-slate-600 leading-relaxed">{disease.cures}</p>
-                    </div>
-                  </div>
-
-                  {/* CTA */}
-                  <button onClick={() => navigate('/appointments')}
-                    className={`w-full py-4 rounded-2xl font-bold text-white bg-gradient-to-r ${currentSystem.color} shadow-lg transition-all hover:shadow-xl hover:scale-[1.01] text-sm`}>
-                    Book Specialist Consultation →
-                  </button>
-                </motion.div>
-              </AnimatePresence>
             </div>
           </div>
         </div>
 
-        {/* Nearby Hospitals */}
-        <div className="mt-24">
-          <div className="flex justify-between items-end mb-10 border-b border-slate-100 pb-6">
-            <div>
-              <span className="text-primary font-bold uppercase tracking-widest text-xs mb-3 block">Relevant Care</span>
-              <h3 className="text-3xl font-extrabold font-headline">Nearby Facilities for {currentSystem.title}</h3>
+        {/* ── PARTITIONS, NERVE FIELD INFO (GEMINI) & PATHOLOGY EXPLORER ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+          {/* Left: Partitioned Nerves & Structures Selector */}
+          <div className="lg:col-span-5 bg-white rounded-[28px] border border-slate-200/70 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold font-headline text-[#111315]">
+                Dissected Nerves &amp; Structures
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsPartitioned((v) => !v)}
+                className="text-xs font-semibold text-[#0066FF] hover:underline"
+              >
+                {isPartitioned ? 'Reassemble' : 'Explode View'}
+              </button>
             </div>
-            <button onClick={getLocation} className="text-sm font-bold text-primary flex items-center gap-2 hover:bg-blue-50 px-4 py-2 rounded-full transition-colors">
-              <FiMapPin /> Update Location
-            </button>
+            <div className="space-y-2.5">
+              {filteredParts.map((part) => {
+                const active = selectedPart?.id === part.id;
+                return (
+                  <button
+                    key={part.id}
+                    type="button"
+                    onClick={() => {
+                      setIsPartitioned(true);
+                      handleSelectPart(part);
+                    }}
+                    className={`w-full text-left p-4 rounded-2xl border transition-all ${
+                      active
+                        ? 'bg-[#0F2958] text-white border-[#0F2958]'
+                        : 'bg-[#F4F5F7] text-[#111315] border-slate-200/60 hover:border-[#0066FF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">{part.name}</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          active ? 'bg-white/15 text-white' : 'bg-white text-[#0F2958]'
+                        }`}
+                      >
+                        {part.nerveCode}
+                      </span>
+                    </div>
+                    <div className={`text-xs mt-1 ${active ? 'text-blue-200' : 'text-[#0066FF]'}`}>
+                      {part.nerveLabel}
+                    </div>
+                    <p className={`text-xs mt-2 leading-relaxed ${active ? 'text-slate-200' : 'text-slate-600'}`}>
+                      {part.role}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Right: Live Gemini Field Info + Clinical Pathology */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Gemini Medical Field Info Card */}
+            <div className="bg-[#0A0B0D] text-white rounded-[28px] p-6 md:p-7 border border-white/10 shadow-xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#38BDF8]">
+                  <Sparkles className="w-4 h-4" />
+                  <span>
+                    {loadingGemini
+                      ? 'Synthesizing Clinical Data...'
+                      : geminiInfo?.source || 'Clinical Field Intelligence'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchFieldInfo(selectedPart, activeDisease?.name)}
+                  className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-[#0066FF] text-xs font-semibold transition-colors"
+                >
+                  Refresh via Gemini
+                </button>
+              </div>
+
+              <h3 className="text-xl font-bold font-headline mb-2">
+                {geminiInfo?.title || `${selectedPart?.name || system.shortName} — ${selectedPart?.nerveLabel || ''}`}
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed mb-4">
+                {geminiInfo?.anatomicalRole || selectedPart?.role}
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-[#14161A] border border-white/10 p-4">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Nerve Innervation
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {geminiInfo?.nerveInnervation ||
+                      `Primary pathway: ${selectedPart?.nerveLabel}. Click Refresh via Gemini for detailed synaptic and vascular innervation.`}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#14161A] border border-white/10 p-4">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Diagnostic Workup
+                  </div>
+                  <ul className="text-xs text-slate-200 space-y-1">
+                    {(geminiInfo?.diagnosticWorkup || ['High-Res MRI / Angiography', 'Nerve Conduction Velocity', 'Targeted Lab Panel']).map(
+                      (t) => (
+                        <li key={t}>• {t}</li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Associated Clinical Conditions */}
+            <div className="bg-white rounded-[28px] border border-slate-200/70 p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-extrabold font-headline text-[#111315]">
+                  Associated Pathologies
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {system.diseases.map((d, idx) => (
+                    <button
+                      key={d.name}
+                      type="button"
+                      onClick={() => setSelectedDiseaseIdx(idx)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        selectedDiseaseIdx === idx
+                          ? 'bg-[#111315] text-white'
+                          : 'bg-[#F4F5F7] text-slate-600 hover:text-[#111315]'
+                      }`}
+                    >
+                      {d.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {activeDisease && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#DCE8FF] text-[#0F2958] text-[11px] font-bold">
+                      {activeDisease.affectedArea}
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-red-50 text-red-700 text-[11px] font-bold">
+                      {activeDisease.severity}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-600 leading-relaxed">{activeDisease.causes}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="rounded-2xl bg-[#F4F5F7] p-4">
+                      <div className="text-xs font-bold text-[#111315] mb-2 flex items-center gap-1.5">
+                        <ShieldAlert className="w-4 h-4 text-[#0066FF]" />
+                        Prevention &amp; Care
+                      </div>
+                      <ul className="text-xs text-slate-600 space-y-1">
+                        {activeDisease.precautions.map((p) => (
+                          <li key={p}>• {p}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="rounded-2xl bg-[#F4F5F7] p-4">
+                      <div className="text-xs font-bold text-[#111315] mb-2 flex items-center gap-1.5">
+                        <Stethoscope className="w-4 h-4 text-[#0D7377]" />
+                        Clinical Protocol
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">{activeDisease.cures}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Nearby Specialized Hospitals */}
+        <div className="bg-white rounded-[28px] border border-slate-200/70 p-6 md:p-8 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#0066FF]">
+                Care Routing
+              </span>
+              <h3 className="text-2xl font-extrabold font-headline text-[#111315]">
+                Nearby {system.specialty} Facilities
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={getLocation}
+              className="px-4 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/70 text-xs font-semibold text-[#111315] flex items-center gap-1.5"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#0066FF]" />
+              Update Location
+            </button>
+          </div>
           {hospitals.length > 0 ? (
-            <div className="grid md:grid-cols-3 gap-8">
-              {hospitals.map(h => <HospitalCard key={h.id} hospital={h} userLocation={location} />)}
+            <div className="grid md:grid-cols-3 gap-6">
+              {hospitals.map((h) => (
+                <HospitalCard key={h.id} hospital={h} userLocation={location} />
+              ))}
             </div>
           ) : (
-            <div className="bg-slate-50 p-12 rounded-[2rem] text-center border border-slate-100 flex flex-col items-center">
-              <FiSearch className="text-4xl text-slate-300 mb-4" />
-              <p className="text-slate-500 font-medium">Enable location to find specialized treatment facilities near you.</p>
-              <button onClick={getLocation} className="mt-6 bg-slate-900 text-white px-8 py-3 rounded-full font-bold hover:bg-slate-800 shadow-lg">
-                Find Hospitals
-              </button>
+            <div className="bg-[#F4F5F7] rounded-2xl p-8 text-center text-xs text-slate-500">
+              Enable browser location to load nearby specialist hospitals.
             </div>
           )}
         </div>

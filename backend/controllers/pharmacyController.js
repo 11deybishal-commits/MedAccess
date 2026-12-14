@@ -4,6 +4,10 @@ import jwt from 'jsonwebtoken';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import Pharmacy from '../models/Pharmacy.js';
 import Medicine from '../models/Medicine.js';
+import {
+  fetchNearbyOsmFacilities,
+  calculateDistanceKm,
+} from '../services/osmService.js';
 
 // ──── Pharmacy Auth Routes ────
 export const registerPharmacy = asyncHandler(async (req, res) => {
@@ -55,9 +59,12 @@ export const loginPharmacy = asyncHandler(async (req, res) => {
     return res.status(401).json({ message: 'Invalid credentials' });
   }
 
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable must be configured.');
+  }
   const token = jwt.sign(
     { pharmacyId: pharmacy._id, email: pharmacy.email },
-    process.env.JWT_SECRET || 'your-secret-key',
+    process.env.JWT_SECRET,
     { expiresIn: '30d' }
   );
 
@@ -187,9 +194,14 @@ Provide a brief analysis (2-3 sentences) on:
 Format your response as a brief, actionable insight.
     `.trim();
 
-    // Call Gemini API
+    const activeGeminiKey = req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY;
+    if (!activeGeminiKey) {
+      throw new Error('GEMINI_API_KEY not configured');
+    }
+
+    // Call Gemini API (modern gemini-2.5-flash)
     const geminiResponse = await axios.post(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
       {
         contents: [{
           parts: [{
@@ -198,12 +210,8 @@ Format your response as a brief, actionable insight.
         }],
       },
       {
-        params: {
-          key: process.env.GEMINI_API_KEY || 'AIzaSyAEboEMlgxSpJ_tdM7ToOmHJRtglusipEA',
-        },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        params: { key: activeGeminiKey },
+        headers: { 'Content-Type': 'application/json' },
       }
     );
 
@@ -251,93 +259,38 @@ Format your response as a brief, actionable insight.
   }
 });
 
-// ──── Existing Routes (Keep these) ────
+// ──── Real OpenStreetMap Pharmacy & Emergency Lookup ────
 export const getNearbyPharmacies = asyncHandler(async (req, res) => {
   const { latitude, longitude, radius = 5000 } = req.query;
 
   if (!latitude || !longitude) {
-    return res.status(400).json({ message: 'Latitude and longitude are required' });
+    return res.status(400).json({ success: false, message: 'Latitude and longitude are required' });
   }
 
-  const mockPharmacies = [
-    {
-      id: 'mock-pharm-1',
-      name: 'MediCare Heights Pharmacy',
-      address: '42 Health St, Medical District',
-      lat: parseFloat(latitude) + 0.005,
-      lng: parseFloat(longitude) + 0.008,
-      rating: 4.9,
-      openNow: true,
-      types: ['pharmacy', 'health', 'store']
-    },
-    {
-      id: 'mock-pharm-2',
-      name: '24/7 LifeSavers Drug Store',
-      address: '101 Wellness Blvd, Downtown',
-      lat: parseFloat(latitude) - 0.012,
-      lng: parseFloat(longitude) + 0.003,
-      rating: 4.7,
-      openNow: true,
-      types: ['pharmacy', 'health', 'store']
-    },
-    {
-      id: 'mock-pharm-3',
-      name: 'Community Care Apothecary',
-      address: '778 Care Lane, Suburbs',
-      lat: parseFloat(latitude) + 0.002,
-      lng: parseFloat(longitude) - 0.015,
-      rating: 4.5,
-      openNow: false,
-      types: ['pharmacy', 'health', 'store']
-    }
-  ];
+  const lat = parseFloat(latitude);
+  const lng = parseFloat(longitude);
+  const r = parseInt(radius, 10) || 5000;
 
   try {
-    const response = await axios.get(
-      'https://maps.googleapis.com/maps/api/place/nearbysearch/json',
-      {
-        params: {
-          location: `${latitude},${longitude}`,
-          radius,
-          type: 'pharmacy',
-          key: process.env.GOOGLE_PLACES_API_KEY,
-        },
-      }
-    );
-
-    if (response.data.status === 'REQUEST_DENIED' || response.data.status === 'ZERO_RESULTS' || !response.data.results.length) {
-      console.warn(`Google API returned ${response.data.status} for pharmacies. Resorting to mock data.`);
-      return res.status(200).json({
-        success: true,
-        pharmacies: mockPharmacies,
-        count: mockPharmacies.length,
-        isMock: true
-      });
-    }
-
-    const pharmacies = response.data.results.map((place) => ({
-      id: place.place_id,
-      name: place.name,
-      address: place.vicinity,
-      lat: place.geometry.location.lat,
-      lng: place.geometry.location.lng,
-      rating: place.rating || 'N/A',
-      openNow: place.opening_hours?.open_now,
-      types: place.types,
-    }));
-
-    res.status(200).json({
+    const pharmacies = await fetchNearbyOsmFacilities(lat, lng, r, 'pharmacy');
+    return res.status(200).json({
       success: true,
-      pharmacies,
+      pharmacies: pharmacies.map((p) => ({
+        ...p,
+        distanceKm: p.distanceKm ?? calculateDistanceKm(lat, lng, p.lat, p.lng),
+      })),
       count: pharmacies.length,
+      source: 'OpenStreetMap Live (Overpass API)',
+      updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.warn('Error fetching pharmacies via API, resorting to mock data:', error.message);
-    res.status(200).json({
+    console.warn('[PHARMACY] Overpass unavailable:', error.message);
+    return res.status(200).json({
       success: true,
-      pharmacies: mockPharmacies,
-      count: mockPharmacies.length,
-      isMock: true
+      pharmacies: [],
+      count: 0,
+      source: 'Overpass Temporarily Unreachable',
+      degraded: true,
     });
   }
 });
@@ -346,75 +299,33 @@ export const getNearbyEmergencyServices = asyncHandler(async (req, res) => {
   const { latitude, longitude, radius = 5000, type = 'police' } = req.query;
 
   if (!latitude || !longitude) {
-    return res.status(400).json({ message: 'Latitude and longitude are required' });
+    return res.status(400).json({ success: false, message: 'Latitude and longitude are required' });
   }
 
-  const mockServices = [
-    {
-      id: 'mock-em-1',
-      name: `Central ${type.charAt(0).toUpperCase() + type.slice(1)} Department`,
-      address: '1 Emergency Way, District Center',
-      lat: parseFloat(latitude) + 0.007,
-      lng: parseFloat(longitude) + 0.002,
-      rating: 4.6,
-      openNow: true,
-    },
-    {
-      id: 'mock-em-2',
-      name: `Northside ${type.charAt(0).toUpperCase() + type.slice(1)} Station`,
-      address: '55 Response Rd, North District',
-      lat: parseFloat(latitude) - 0.009,
-      lng: parseFloat(longitude) - 0.008,
-      rating: 4.8,
-      openNow: true,
-    }
-  ];
+  const kindMap = {
+    police: 'police',
+    fire: 'fire_station',
+    ambulance: 'ambulance',
+    blood_bank: 'blood_bank',
+  };
+  const kind = kindMap[type] || 'hospital';
 
   try {
-    const response = await axios.get(
-      'https://maps.googleapis.com/maps/api/place/nearbysearch/json',
-      {
-        params: {
-          location: `${latitude},${longitude}`,
-          radius,
-          type: type,
-          key: process.env.GOOGLE_PLACES_API_KEY,
-        },
-      }
-    );
-
-    if (response.data.status === 'REQUEST_DENIED' || response.data.status === 'ZERO_RESULTS' || !response.data.results.length) {
-      console.warn(`Google API returned ${response.data.status} for emergency. Resorting to mock data.`);
-      return res.status(200).json({
-        success: true,
-        services: mockServices,
-        count: mockServices.length,
-        isMock: true
-      });
-    }
-
-    const services = response.data.results.map((place) => ({
-      id: place.place_id,
-      name: place.name,
-      address: place.vicinity,
-      lat: place.geometry.location.lat,
-      lng: place.geometry.location.lng,
-      rating: place.rating || 'N/A',
-      openNow: place.opening_hours?.open_now,
-    }));
-
-    res.status(200).json({
+    const services = await fetchNearbyOsmFacilities(latitude, longitude, radius, kind);
+    return res.status(200).json({
       success: true,
       services,
       count: services.length,
+      source: 'OpenStreetMap Live (Overpass API)',
     });
   } catch (error) {
-    console.warn('Error fetching emergency services via API, resorting to mock data:', error.message);
-    res.status(200).json({
+    console.warn('[EMERGENCY] Overpass unavailable:', error.message);
+    return res.status(200).json({
       success: true,
-      services: mockServices,
-      count: mockServices.length,
-      isMock: true
+      services: [],
+      count: 0,
+      source: 'Overpass Temporarily Unreachable',
+      degraded: true,
     });
   }
 });

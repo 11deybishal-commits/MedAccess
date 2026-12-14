@@ -161,9 +161,9 @@ const HospitalAdminDashboard = () => {
   const bedPct = stats ? Math.round(((stats.totalBeds - stats.availableBeds) / Math.max(stats.totalBeds, 1)) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex font-body">
+    <div className="min-h-screen bg-[#F4F5F7] flex font-body">
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 text-white flex flex-col fixed h-full z-40 shadow-2xl">
+      <aside className="w-64 bg-[#0A0B0D] text-white flex flex-col fixed h-full z-40 border-r border-white/10">
         {/* Logo */}
         <div className="px-6 py-6 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -199,7 +199,7 @@ const HospitalAdminDashboard = () => {
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
-                  active ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  active ? 'bg-[#0066FF] text-white shadow-sm' : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`}
               >
                 <Icon className="text-lg flex-shrink-0" />
@@ -261,7 +261,7 @@ const HospitalAdminDashboard = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                 {/* Today's Appointments */}
-                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white col-span-1">
+                <div className="bg-[#0066FF] rounded-[24px] p-6 text-white col-span-1">
                   <div className="flex justify-between items-center mb-6">
                     <div className="text-sm font-bold opacity-80 uppercase tracking-wider">Today</div>
                     <FiActivity className="text-white/60" />
@@ -538,7 +538,7 @@ const HospitalAdminDashboard = () => {
                   <button
                     onClick={handleProfileSave}
                     disabled={profileLoading}
-                    className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-600/20 hover:shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full bg-[#111315] hover:bg-[#0066FF] text-white py-4 rounded-full font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {profileLoading ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</> : <><FiSave /> Save Changes</>}
                   </button>
@@ -570,7 +570,7 @@ const HospitalAdminDashboard = () => {
                     </div>
                   </div>
 
-                  <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white">
+                  <div className="bg-[#0066FF] rounded-[24px] p-6 text-white">
                     <h4 className="font-bold mb-2">Need Help?</h4>
                     <p className="text-blue-200 text-sm mb-4">Our support team is available 24/7 to assist you with setting up your hospital profile.</p>
                     <a href="mailto:support@mediaccess.com" className="text-xs bg-white/20 hover:bg-white/30 px-4 py-2 rounded-full font-bold transition-colors inline-block">

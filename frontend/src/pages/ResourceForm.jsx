@@ -1,7 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { FiUploadCloud, FiMapPin, FiPhone, FiHome, FiInfo, FiLoader } from 'react-icons/fi';
+import { UploadCloud, MapPin, Phone, Building2, Info, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { LocationContext } from '../context/LocationContext.jsx';
 import { resourceService } from '../services/authService.js';
@@ -31,13 +30,7 @@ const ResourceForm = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleEnableLocation = () => {
-    getLocation();
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const validateForm = () => {
@@ -52,12 +45,10 @@ const ResourceForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validateForm();
-
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
-
     try {
       setLoading(true);
       await resourceService.reportResource({
@@ -65,180 +56,88 @@ const ResourceForm = () => {
         latitude: location.latitude,
         longitude: location.longitude,
       });
-
-      toast.success('Resource reported successfully! Thank you for helping the community.');
+      toast.success('Resource reported successfully!');
       navigate('/report-resource');
     } catch (error) {
-      const message = error.response?.data?.message || 'Failed to report resource';
-      toast.error(message);
-      console.error('Error reporting resource:', error);
+      toast.error(error.response?.data?.message || 'Failed to report resource');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50 py-8 px-4"
-    >
-      <div className="max-w-2xl mx-auto">
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="bg-white rounded-lg shadow-lg p-8"
-        >
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-2">Report Medical Resource</h1>
-            <p className="text-gray-600">Help the community by sharing available medical resources</p>
+    <div className="min-h-screen bg-[#F4F5F7] pt-24 pb-16 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-[32px] border border-slate-200/70 p-8 shadow-sm">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#0066FF]">Community Resource</span>
+        <h1 className="text-3xl font-extrabold font-headline text-[#111315] mt-1 mb-6">
+          Report Medical Resource
+        </h1>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <UploadCloud className="w-3.5 h-3.5 text-[#0066FF]" /> Resource Type *
+            </label>
+            <select name="type" value={formData.type} onChange={handleChange} className="input-field">
+              <option value="">Select Resource Type</option>
+              {resourceTypes.map((rt) => (
+                <option key={rt.value} value={rt.value}>{rt.label}</option>
+              ))}
+            </select>
+            {errors.type && <p className="text-red-600 text-xs mt-1">{errors.type}</p>}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Resource Type */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-[#0066FF]" /> Address *
+            </label>
+            <textarea name="address" rows="2" value={formData.address} onChange={handleChange} className="input-field resize-none" />
+            {errors.address && <p className="text-red-600 text-xs mt-1">{errors.address}</p>}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiUploadCloud className="text-blue-600" /> Resource Type *
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0066FF]" /> City *
               </label>
-              <select
-                name="type"
-                value={formData.type}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select Resource Type</option>
-                {resourceTypes.map((rt) => (
-                  <option key={rt.value} value={rt.value}>
-                    {rt.label}
-                  </option>
-                ))}
-              </select>
-              {errors.type && <p className="text-red-600 text-sm mt-1">{errors.type}</p>}
+              <input type="text" name="city" value={formData.city} onChange={handleChange} className="input-field" />
+              {errors.city && <p className="text-red-600 text-xs mt-1">{errors.city}</p>}
             </div>
 
-            {/* Address */}
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiHome /> Address *
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-[#0066FF]" /> Quantity
               </label>
-              <textarea
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="Full address of the resource location"
-                rows="3"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              {errors.address && <p className="text-red-600 text-sm mt-1">{errors.address}</p>}
+              <input type="text" name="quantity" value={formData.quantity} onChange={handleChange} placeholder="e.g. 20 units" className="input-field" />
             </div>
+          </div>
 
-            {/* City */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiMapPin /> City *
-              </label>
-              <input
-                type="text"
-                name="city"
-                value={formData.city}
-                onChange={handleChange}
-                placeholder="New Delhi"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              {errors.city && <p className="text-red-600 text-sm mt-1">{errors.city}</p>}
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#0066FF]" /> Contact Number *
+            </label>
+            <input type="tel" name="contact" value={formData.contact} onChange={handleChange} className="input-field" />
+            {errors.contact && <p className="text-red-600 text-xs mt-1">{errors.contact}</p>}
+          </div>
 
-            {/* Quantity */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiInfo /> Quantity/Availability
-              </label>
-              <input
-                type="text"
-                name="quantity"
-                value={formData.quantity}
-                onChange={handleChange}
-                placeholder="e.g., 10 units, 50 beds, Plenty"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+          <div className="rounded-2xl bg-[#F4F5F7] p-4 flex items-center justify-between text-xs">
+            <span className="text-slate-600">
+              {location.latitude ? `Location: ${location.latitude.toFixed(3)}, ${location.longitude.toFixed(3)}` : 'Attach location (optional)'}
+            </span>
+            {!location.latitude && (
+              <button type="button" onClick={getLocation} className="text-[#0066FF] font-semibold hover:underline">
+                Enable Location
+              </button>
+            )}
+          </div>
 
-            {/* Contact */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiPhone /> Contact Number *
-              </label>
-              <input
-                type="tel"
-                name="contact"
-                value={formData.contact}
-                onChange={handleChange}
-                placeholder="+91 98765 43210"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              {errors.contact && <p className="text-red-600 text-sm mt-1">{errors.contact}</p>}
-            </div>
-
-            {/* Notes */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Additional Details</label>
-              <textarea
-                name="notes"
-                value={formData.notes}
-                onChange={handleChange}
-                placeholder="Any additional information that might be helpful"
-                rows="3"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Location Info */}
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700 mb-2">
-                Sharing your location helps community members find resources easily (optional)
-              </p>
-              {location.latitude && location.longitude ? (
-                <p className="text-sm text-green-600 font-semibold">
-                  ✓ Location enabled: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleEnableLocation}
-                  className="text-blue-600 underline hover:text-blue-800 text-sm"
-                >
-                  Enable location
-                </button>
-              )}
-            </div>
-
-            {/* Note about Verification */}
-            <div className="bg-yellow-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700">
-                <strong>Note:</strong> All reports are verified by our admin team before being published to the community.
-              </p>
-            </div>
-
-            {/* Submit Button */}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400 flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <FiLoader className="animate-spin" /> Reporting...
-                </>
-              ) : (
-                'Report Resource'
-              )}
-            </motion.button>
-          </form>
-        </motion.div>
+          <button type="submit" disabled={loading} className="w-full py-3 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{loading ? 'Reporting...' : 'Report Resource'}</span>
+          </button>
+        </form>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

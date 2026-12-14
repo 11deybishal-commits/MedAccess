@@ -1,398 +1,226 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiChevronLeft, FiChevronRight, FiVolume2, FiVolumeX, FiBookOpen, FiAlertCircle } from 'react-icons/fi';
-import { playSound } from '../utils/soundEffects';
+import { ArrowUpRight, Layers, Sparkles, Stethoscope, AlertCircle, Activity } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ANATOMY_SYSTEMS, SYSTEM_LIST } from '../data/anatomyCatalog';
+import Anatomy3DStage from './Anatomy3DStage';
+import { aiService } from '../services/api';
 
 const InteractiveOrganViewer = () => {
-  const [currentOrganIndex, setCurrentOrganIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
-  const [rotationX, setRotationX] = useState(0);
-  const [rotationY, setRotationY] = useState(0);
+  const navigate = useNavigate();
+  const [systemId, setSystemId] = useState('neurology');
+  const [isPartitioned, setIsPartitioned] = useState(false);
+  const [selectedPart, setSelectedPart] = useState(ANATOMY_SYSTEMS.neurology.parts[0]);
+  const [geminiInfo, setGeminiInfo] = useState(null);
+  const [loadingInfo, setLoadingInfo] = useState(false);
 
-  const organs = [
-    {
-      id: 'brain',
-      name: 'Brain',
-      emoji: '🧠',
-      color: 'from-purple-600 to-purple-900',
-      image: '🧠',
-      description: 'The brain is the command center of the nervous system. It controls all body functions including thought, memory, and movement.',
-      facts: [
-        'Weight: About 1.4 kg (3 lbs)',
-        'Contains approximately 86 billion neurons',
-        'The brain uses about 20% of total body energy',
-        'Left side controls right movements and vice versa'
-      ],
-      commonDiseases: ['Alzheimer\'s disease', 'Stroke', 'Parkinson\'s disease', 'Epilepsy'],
-      healthTips: [
-        'Get quality sleep (7-9 hours)',
-        'Regular exercise improves brain health',
-        'Eat omega-3 rich foods',
-        'Stay mentally active with puzzles and learning'
-      ],
-      explanation: 'Your brain contains about 100 billion neurons that communicate through electrical signals. These neurons form networks that control everything you think, feel, and do. The brain has multiple regions, each with specialized functions: the frontal lobe for thinking and personality, temporal lobe for memory, occipital lobe for vision, and parietal lobe for sensation.'
-    },
-    {
-      id: 'heart',
-      name: 'Heart',
-      emoji: '❤️',
-      color: 'from-red-600 to-red-900',
-      image: '❤️',
-      description: 'The heart is a muscular organ that pumps blood throughout the body, delivering oxygen and nutrients to cells.',
-      facts: [
-        'Heart beats about 100,000 times per day',
-        'Pumps approximately 7,500 liters of blood daily',
-        'Heart is slightly larger than a closed fist',
-        'The left ventricle is strongest chamber'
-      ],
-      commonDiseases: ['Heart Attack', 'Hypertension', 'Heart Failure', 'Arrhythmias'],
-      healthTips: [
-        'Maintain healthy blood pressure',
-        'Exercise regularly (150 min/week)',
-        'Reduce salt and processed foods',
-        'Manage stress and get quality sleep'
-      ],
-      explanation: 'Your heart is composed of four chambers: two upper atria that receive blood, and two lower ventricles that pump blood out. Blood flows from the right side through the lungs to get oxygen, then returns to the left side and is pumped throughout your entire body. This continuous circulation ensures every cell gets the oxygen and nutrients needed to function.'
-    },
-    {
-      id: 'lungs',
-      name: 'Lungs',
-      emoji: '💨',
-      color: 'from-blue-400 to-blue-700',
-      image: '💨',
-      description: 'The lungs are respiratory organs that exchange oxygen from air with carbon dioxide in the blood.',
-      facts: [
-        'Surface area: About 70 square meters if stretched',
-        'We breathe about 20,000 times per day',
-        'Lungs weigh about 1.5 kg (3.3 lbs)',
-        'Right lung has 3 lobes, left has 2'
-      ],
-      commonDiseases: ['Asthma', 'Pneumonia', 'COPD', 'Lung Cancer'],
-      healthTips: [
-        'Avoid smoking and secondhand smoke',
-        'Get regular exercise',
-        'Practice deep breathing exercises',
-        'Stay away from air pollution when possible'
-      ],
-      explanation: 'Your lungs contain about 300 million tiny air sacs called alveoli. When you breathe in, oxygen enters these sacs and moves into the blood. At the same time, carbon dioxide leaves the blood and is expelled when you exhale. This gas exchange is essential for delivering oxygen to your body and removing waste products.'
-    },
-    {
-      id: 'stomach',
-      name: 'Stomach',
-      emoji: '🍽️',
-      color: 'from-orange-600 to-orange-900',
-      image: '🍽️',
-      description: 'The stomach is a muscular sac that stores and digests food, using acid and enzymes to break it down.',
-      facts: [
-        'Capacity: About 1-4 liters',
-        'Produces new lining every 3-5 days',
-        'Produces 1-3 liters of gastric juice daily',
-        'Food stays in stomach for 2-4 hours on average'
-      ],
-      commonDiseases: ['Gastritis', 'Peptic Ulcer', 'GERD', 'Stomach Cancer'],
-      healthTips: [
-        'Eat smaller, more frequent meals',
-        'Avoid spicy and fatty foods',
-        'Don\'t eat late at night',
-        'Manage stress and anxiety'
-      ],
-      explanation: 'Your stomach churns food into a paste-like substance called chyme while secreting gastric juices containing hydrochloric acid and digestive enzymes. These chemicals break down proteins and other food components. Once partially digested, food moves into the small intestine where further digestion and nutrient absorption occur.'
-    },
-    {
-      id: 'kidneys',
-      name: 'Kidneys',
-      emoji: '🫘',
-      color: 'from-amber-600 to-amber-900',
-      description: 'The kidneys filter waste from blood and produce urine to maintain fluid and electrolyte balance.',
-      facts: [
-        'Two kidneys, each about 10 cm long',
-        'Filter about 120-150 liters of blood daily',
-        'Produce 1-2 liters of urine daily',
-        'Have about 1 million nephrons each'
-      ],
-      commonDiseases: ['Kidney Stones', 'Chronic Kidney Disease', 'Acute Kidney Injury', 'Diabetes Nephropathy'],
-      healthTips: [
-        'Drink plenty of water',
-        'Control blood pressure',
-        'Maintain healthy weight',
-        'Limit sodium and processed foods'
-      ],
-      explanation: 'Your kidneys work like sophisticated filtering systems, removing excess water, salts, and waste products from your blood to form urine. Each kidney contains about 1 million tiny filtering units called nephrons. Through complex processes of filtration, reabsorption, and secretion, kidneys maintain the precise balance of water and electrolytes your body needs, while eliminating harmful waste products.'
-    },
-    {
-      id: 'eyes',
-      name: 'Eyes',
-      emoji: '👁️',
-      color: 'from-cyan-600 to-cyan-900',
-      description: 'The eyes are sensory organs that detect light and process it into vision, allowing you to see the world.',
-      facts: [
-        'Eyes can detect millions of colors',
-        'Processing speed: About 36,000 bits/hour',
-        'Your eyes are always the same size from birth',
-        'Eyes contribute 30% of brain\'s cortex'
-      ],
-      commonDiseases: ['Myopia', 'Cataracts', 'Glaucoma', 'Age-related Macular Degeneration'],
-      healthTips: [
-        'Follow 20-20-20 rule: Every 20 min, look 20 ft away for 20 sec',
-        'Wear UV protection sunglasses',
-        'Eat antioxidant-rich foods',
-        'Get comprehensive eye exams regularly'
-      ],
-      explanation: 'Your eyes work like cameras, focusing light rays through the cornea and lens onto the retina at the back. The retina contains millions of light-sensitive cells called photoreceptors (rods and cones) that convert light into electrical signals. These signals travel through the optic nerve to the visual cortex in your brain, which interprets them as the images you see.'
-    },
-    {
-      id: 'bones',
-      name: 'Skeletal System',
-      emoji: '🦴',
-      color: 'from-slate-400 to-slate-700',
-      description: 'The skeletal system provides structure, protects organs, and works with muscles to enable movement.',
-      facts: [
-        'Adults have 206 bones in their body',
-        'Bones are stronger than concrete',
-        'Bone marrow produces blood cells',
-        'Skeleton replaces itself every 7-10 years'
-      ],
-      commonDiseases: ['Osteoporosis', 'Arthritis', 'Bone Fractures', 'Osteomyelitis'],
-      healthTips: [
-        'Get adequate calcium and Vitamin D',
-        'Exercise regularly (weight-bearing activities)',
-        'Avoid smoking and excessive alcohol',
-        'Maintain good posture'
-      ],
-      explanation: 'Your skeleton is a dynamic network of 206 bones in adults, connected by ligaments, cartilage, and tendons. Bones serve multiple functions: they provide structural support, protect vital organs like the brain and heart, enable movement by providing attachment points for muscles, and produce blood cells in the bone marrow. Bones constantly remodel themselves throughout your life, removing old bone and forming new bone.'
-    }
-  ];
+  const system = ANATOMY_SYSTEMS[systemId];
 
-  // Auto-rotate effect
   useEffect(() => {
-    const interval = setInterval(() => {
-      setRotationY((prev) => (prev + 2) % 360);
-      setRotationX((prev) => (prev + 0.25) % 360);
-    }, 50);
+    setSelectedPart(system.parts[0]);
+    setGeminiInfo(null);
+  }, [systemId]);
 
-    return () => clearInterval(interval);
-  }, []);
-
-  const currentOrgan = organs[currentOrganIndex];
-
-  // Add console log for debugging
-  useEffect(() => {
-    console.log('Current Organ:', currentOrgan);
-  }, [currentOrganIndex, currentOrgan]);
-
-
-
-  const handleNext = () => {
+  const handleSelectPart = async (part) => {
+    setSelectedPart(part);
+    setLoadingInfo(true);
     try {
-      if (!isMuted) playSound('click');
-    } catch (e) {
-      console.error('Sound error:', e);
+      const res = await aiService.getMedicalInfo({
+        organ: system.specialty,
+        structure: part.name,
+        nerve: part.nerveLabel,
+      });
+      setGeminiInfo(res.data?.data || null);
+    } catch {
+      setGeminiInfo(null);
+    } finally {
+      setLoadingInfo(false);
     }
-    setCurrentOrganIndex((prev) => (prev + 1) % organs.length);
-  };
-
-  const handlePrev = () => {
-    try {
-      if (!isMuted) playSound('click');
-    } catch (e) {
-      console.error('Sound error:', e);
-    }
-    setCurrentOrganIndex((prev) => (prev - 1 + organs.length) % organs.length);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-12">
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
-        >
-          <h1 className="text-5xl md:text-6xl font-bold text-white mb-4">
-            Interactive Human Body Explorer
-          </h1>
-          <p className="text-xl text-slate-300 max-w-2xl mx-auto">
-            Discover how your organs work and learn about diseases. Click rotate to see real-time 3D visualization with live explanations.
-          </p>
-        </motion.div>
-
-        <div className="grid lg:grid-cols-2 gap-8 items-center">
-          {/* 3D Organ Display */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className={`bg-gradient-to-br ${currentOrgan.color} rounded-3xl p-12 relative overflow-hidden group`}
-          >
-            {/* Background animation circles */}
-            <div className="absolute inset-0 opacity-20">
-              <div className="absolute top-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl animate-pulse"></div>
-              <div className="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl animate-pulse delay-700"></div>
+    <section className="py-16 px-4 md:px-8">
+      <div className="max-w-[1440px] mx-auto bg-white rounded-[32px] border border-slate-200/70 shadow-[0_12px_40px_rgba(15,23,42,0.04)] p-6 md:p-10">
+        {/* Top HOSPITY Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-slate-200/70">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4F5F7] text-[11px] font-bold uppercase tracking-widest text-[#0F2958] mb-3">
+              <span className="w-2 h-2 rounded-full bg-[#0066FF]" />
+              Interactive 3D Dissection &amp; Nerve Labeling
             </div>
+            <h2 className="text-3xl md:text-4xl font-extrabold font-headline text-[#111315]">
+              {system.title}
+            </h2>
+            <p className="text-sm text-[#5A6270] mt-1">
+              Drag to rotate 360° in 3D. Click the organ or press{' '}
+              <span className="font-semibold text-[#111315]">Partition Nerves</span> to dissect real anatomical pathways.
+            </p>
+          </div>
 
-            {/* Rotating organ icon */}
-            <div
-              className="relative z-10 flex justify-center items-center min-h-[400px]"
-              style={{
-                perspective: '1000px',
-                transform: `rotateX(${rotationX}deg) rotateY(${rotationY}deg)`,
-              }}
-            >
-              <motion.div
-                animate={{
-                  scale: [1, 1.1, 1],
-                  y: [0, -10, 0],
+          {/* System Selector Pills */}
+          <div className="flex flex-wrap gap-2">
+            {SYSTEM_LIST.map((sys) => (
+              <button
+                key={sys.id}
+                type="button"
+                onClick={() => {
+                  setSystemId(sys.id);
+                  setIsPartitioned(false);
                 }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className="text-white text-9xl drop-shadow-2xl select-none"
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                  systemId === sys.id
+                    ? 'bg-[#0F2958] text-white shadow-sm'
+                    : 'bg-[#F4F5F7] text-slate-600 hover:bg-slate-200/80 hover:text-[#111315]'
+                }`}
               >
-                {currentOrgan.emoji}
-              </motion.div>
-            </div>
+                {sys.shortName}
+              </button>
+            ))}
+          </div>
+        </div>
 
-            {/* Organ name overlay */}
-            <div className="absolute bottom-6 left-6 right-6 z-20 text-white">
-              <h2 className="text-4xl font-bold drop-shadow-lg">{currentOrgan.name}</h2>
-            </div>
+        {/* Main 3D Stage + Real Nerve Field Info */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8 items-center">
+          {/* 3D Interactive Stage */}
+          <div className="lg:col-span-7 bg-[#F4F5F7] rounded-[28px] p-4 md:p-6 border border-slate-200/60">
+            <Anatomy3DStage
+              systemId={systemId}
+              selectedPartId={selectedPart?.id}
+              isPartitioned={isPartitioned}
+              onTogglePartition={setIsPartitioned}
+              onSelectPart={handleSelectPart}
+            />
+          </div>
 
-            {/* Navigation arrows */}
-            <button
-              onClick={handlePrev}
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-white/20 hover:bg-white/40 rounded-full backdrop-blur transition-colors"
-            >
-              <FiChevronLeft className="text-2xl text-white" />
-            </button>
-            <button
-              onClick={handleNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-white/20 hover:bg-white/40 rounded-full backdrop-blur transition-colors"
-            >
-              <FiChevronRight className="text-2xl text-white" />
-            </button>
-          </motion.div>
-
-          {/* Information Panel */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="space-y-6"
-          >
-            {/* Description */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6">
-              <p className="text-slate-300 text-lg leading-relaxed">
-                {currentOrgan.description}
-              </p>
-            </div>
-
-
-
-            {/* Sound control */}
-            <button
-              onClick={() => {
-                try {
-                  playSound('click');
-                } catch (e) {
-                  console.error('Sound error:', e);
-                }
-                setIsMuted(!isMuted);
-              }}
-              className="w-full px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
-            >
-              {isMuted ? 'Unmute Sound' : 'Mute Sound'}
-            </button>
-
-            {/* Key Facts */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2">
-                <FiBookOpen /> Key Facts
-              </h3>
-              <ul className="space-y-2 text-slate-300">
-                {currentOrgan.facts.map((fact, idx) => (
-                  <motion.li
-                    key={idx}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className="flex items-start gap-2"
-                  >
-                    <span className="text-blue-400 font-bold mt-1">•</span>
-                    <span>{fact}</span>
-                  </motion.li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Common Diseases */}
-            <div className="bg-red-900/20 border border-red-700/50 rounded-2xl p-6">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2">
-                <FiAlertCircle className="text-red-400" /> Common Conditions
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {currentOrgan.commonDiseases.map((disease, idx) => (
-                  <motion.span
-                    key={idx}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: idx * 0.1 }}
-                    className="px-3 py-1 bg-red-600/50 text-red-100 rounded-full text-sm"
-                  >
-                    {disease}
-                  </motion.span>
-                ))}
+          {/* Right Clinical Dissection & Gemini Medical Info */}
+          <div className="lg:col-span-5 space-y-5">
+            {/* Partition Parts Selector */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                  Anatomical Partitions &amp; Nerves
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPartitioned((v) => !v)}
+                  className="text-xs font-semibold text-[#0066FF] hover:underline flex items-center gap-1"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  {isPartitioned ? 'Collapse' : 'Dissect All'}
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {system.parts.map((part) => {
+                  const active = selectedPart?.id === part.id;
+                  return (
+                    <button
+                      key={part.id}
+                      type="button"
+                      onClick={() => {
+                        setIsPartitioned(true);
+                        handleSelectPart(part);
+                      }}
+                      className={`text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                        active
+                          ? 'bg-[#0F2958] text-white border-[#0F2958] shadow-md'
+                          : 'bg-[#F4F5F7] text-[#111315] border-slate-200/60 hover:border-[#0066FF]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: part.color }}
+                          />
+                          <span className="text-xs font-bold truncate">{part.name}</span>
+                        </div>
+                        <div
+                          className={`text-[11px] mt-0.5 truncate ${
+                            active ? 'text-blue-200' : 'text-slate-500'
+                          }`}
+                        >
+                          {part.nerveLabel}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums ${
+                          active ? 'bg-white/15 text-white' : 'bg-white text-slate-700'
+                        }`}
+                      >
+                        {part.nerveCode}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Health Tips */}
-            <div className="bg-green-900/20 border border-green-700/50 rounded-2xl p-6">
-              <h3 className="text-white font-bold mb-4">💚 Health Tips</h3>
-              <ul className="space-y-2 text-slate-300">
-                {currentOrgan.healthTips.map((tip, idx) => (
-                  <motion.li
-                    key={idx}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className="flex items-start gap-2"
+            {/* Selected Nerve / Part Deep Field Info */}
+            {selectedPart && (
+              <div className="rounded-[24px] bg-[#F7F8FA] border border-slate-200/80 p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#0066FF]">
+                      <Sparkles className="w-3 h-3" />
+                      {loadingInfo
+                        ? 'Querying Gemini Clinical AI...'
+                        : geminiInfo?.source || 'Anatomical Field Reference'}
+                    </div>
+                    <h3 className="text-lg font-bold font-headline text-[#111315] mt-1">
+                      {selectedPart.nerveLabel}
+                    </h3>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-[#0F2958] shrink-0">
+                    {selectedPart.metric}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {geminiInfo?.anatomicalRole || selectedPart.role}
+                </p>
+
+                {geminiInfo?.nerveInnervation && (
+                  <div className="rounded-xl bg-white p-3 border border-slate-200/60">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
+                      <Activity className="w-3 h-3 text-[#0066FF]" />
+                      Innervation &amp; Pathway
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      {geminiInfo.nerveInnervation}
+                    </p>
+                  </div>
+                )}
+
+                {geminiInfo?.redFlags?.length > 0 && (
+                  <div className="flex items-start gap-2 text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl p-2.5">
+                    <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                    <span>{geminiInfo.redFlags[0]}</span>
+                  </div>
+                )}
+
+                <div className="pt-1 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/interactive-anatomy?system=${systemId}`)}
+                    className="flex-1 py-2.5 px-4 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
-                    <span className="text-green-400 font-bold mt-1">✓</span>
-                    <span>{tip}</span>
-                  </motion.li>
-                ))}
-              </ul>
-            </div>
-          </motion.div>
+                    <span>Open Full HOSPITY Analysis</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/ai-assistant')}
+                    className="py-2.5 px-4 rounded-full bg-white border border-slate-200 hover:border-[#0066FF] text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+                  >
+                    <Stethoscope className="w-3.5 h-3.5 text-[#0066FF]" />
+                    <span>Predict</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-
-        {/* Organ selector dots */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mt-12 flex justify-center gap-3 flex-wrap"
-        >
-          {organs.map((organ, idx) => {
-            return (
-              <motion.button
-                key={organ.id}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  setCurrentOrganIndex(idx);
-                }}
-                className={`p-4 rounded-2xl transition-all text-2xl ${
-                  idx === currentOrganIndex
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/50'
-                    : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-                }`}
-              >
-                {organ.emoji}
-              </motion.button>
-            );
-          })}
-        </motion.div>
-
-
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -4,6 +4,7 @@ export const authService = {
   register: (data) => api.post('/auth/register', data),
   registerHospital: (data) => api.post('/auth/register-hospital', data),
   login: (data) => api.post('/auth/login', data),
+  googleOAuth: (credential) => api.post('/auth/oauth/google', { credential }),
   getProfile: () => api.get('/auth/profile'),
   updateProfile: (data) => api.put('/auth/profile', data),
 };

@@ -1,12 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { FiUser, FiMail, FiPhone, FiMapPin, FiDroplet, FiSave, FiLoader } from 'react-icons/fi';
+import { User, Mail, Phone, MapPin, Droplets, Save, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { authService } from '../services/authService.js';
 
 const Profile = () => {
-  const { user, updateUser } = useContext(AuthContext);
+  const { updateUser } = useContext(AuthContext);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -33,8 +32,7 @@ const Profile = () => {
         city: profileData.city || '',
         bloodGroup: profileData.bloodGroup || '',
       });
-    } catch (error) {
-      console.error('Error fetching profile:', error);
+    } catch {
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
@@ -56,11 +54,9 @@ const Profile = () => {
         city: formData.city,
         bloodGroup: formData.bloodGroup,
       });
-
       updateUser(response.data.user);
       toast.success('Profile updated successfully');
-    } catch (error) {
-      console.error('Error updating profile:', error);
+    } catch {
       toast.error('Failed to update profile');
     } finally {
       setSaving(false);
@@ -69,134 +65,79 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <FiLoader className="text-4xl text-blue-600 animate-spin" />
+      <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#0066FF] animate-spin" />
       </div>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50 py-8 px-4"
-    >
-      <div className="max-w-2xl mx-auto">
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="bg-white rounded-lg shadow-lg p-8"
-        >
-          <div className="flex items-center gap-4 mb-8">
-            <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
-              {formData.name.charAt(0).toUpperCase()}
-            </div>
+    <div className="min-h-screen bg-[#F4F5F7] pt-24 pb-16 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-[32px] border border-slate-200/70 p-8 shadow-sm">
+        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-200/70">
+          <div className="w-16 h-16 rounded-2xl bg-[#0066FF] text-white flex items-center justify-center text-2xl font-extrabold font-headline">
+            {formData.name.charAt(0)?.toUpperCase() || 'U'}
+          </div>
+          <div>
+            <h1 className="text-2xl font-extrabold font-headline text-[#111315]">{formData.name}</h1>
+            <p className="text-xs text-slate-500">{formData.email}</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-[#0066FF]" /> Full Name
+            </label>
+            <input type="text" name="name" value={formData.name} onChange={handleChange} className="input-field" />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-[#0066FF]" /> Email
+            </label>
+            <input type="email" value={formData.email} readOnly className="input-field bg-slate-100 text-slate-500" />
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-800">{formData.name}</h1>
-              <p className="text-gray-600">{formData.email}</p>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#0066FF]" /> Phone
+              </label>
+              <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="+91 98765 43210" className="input-field" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0066FF]" /> City
+              </label>
+              <input type="text" name="city" value={formData.city} onChange={handleChange} placeholder="New Delhi" className="input-field" />
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Name Field */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiUser /> Full Name
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Droplets className="w-3.5 h-3.5 text-[#EF233C]" /> Blood Group
+            </label>
+            <select name="bloodGroup" value={formData.bloodGroup} onChange={handleChange} className="input-field">
+              <option value="">Select Blood Group</option>
+              {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((group) => (
+                <option key={group} value={group}>{group}</option>
+              ))}
+            </select>
+          </div>
 
-            {/* Email Field (Read-only) */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiMail /> Email
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                readOnly
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600"
-              />
-            </div>
-
-            {/* Phone Field */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiPhone /> Phone
-              </label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="+91 98765 43210"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* City Field */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiMapPin /> City
-              </label>
-              <input
-                type="text"
-                name="city"
-                value={formData.city}
-                onChange={handleChange}
-                placeholder="New Delhi"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Blood Group Field */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiDroplet /> Blood Group
-              </label>
-              <select
-                name="bloodGroup"
-                value={formData.bloodGroup}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select Blood Group</option>
-                {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Save Button */}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={saving}
-              className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400 flex items-center justify-center gap-2"
-            >
-              {saving ? (
-                <>
-                  <FiLoader className="animate-spin" /> Saving...
-                </>
-              ) : (
-                <>
-                  <FiSave /> Save Changes
-                </>
-              )}
-            </motion.button>
-          </form>
-        </motion.div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full py-3 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+          </button>
+        </form>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

@@ -1,179 +1,86 @@
-import React, { useContext, useState, useEffect, useRef } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiArrowRight, FiActivity, FiHeart, FiZap, FiShield } from 'react-icons/fi';
-import { GiCaduceus } from 'react-icons/gi';
+import { motion } from 'framer-motion';
+import {
+  ArrowUpRight,
+  Phone,
+  HeartPulse,
+  MessageSquare,
+  Stethoscope,
+  Droplets,
+  Activity,
+  BarChart3,
+  Plus,
+  MapPin,
+  Star,
+} from 'lucide-react';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { LocationContext } from '../context/LocationContext.jsx';
+import InteractiveOrganViewer from '../components/InteractiveOrganViewer.jsx';
 import EmergencyPanel from '../components/EmergencyPanel.jsx';
 import HospitalCard from '../components/HospitalCard.jsx';
-import InteractiveOrganViewer from '../components/InteractiveOrganViewer.jsx';
 import { hospitalService } from '../services/authService.js';
-import * as THREE from 'three';
-import NET from 'vanta/dist/vanta.net.min.js';
 
-/* ─── Real organ images (public domain medical illustration CDN) ─────────────── */
-const ORGANS = [
+const EXPERTISE_CARDS = [
   {
-    key: 'neuro',
-    title: 'Neurology',
-    subtitle: 'Brain & Neural System',
-    icon: 'psychology',
-    color: 'from-indigo-700/90 via-purple-800/80',
-    borderColor: 'border-indigo-400/30',
-    glowColor: 'shadow-indigo-500/40',
-    bgAccent: 'bg-indigo-500',
-    image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/PurkinjeCell.jpg/800px-PurkinjeCell.jpg',
-    diseases: [
-      { name: 'Stroke', icon: '⚡', stat: '15M cases/yr' },
-      { name: "Alzheimer's", icon: '🧠', stat: 'Affects 50M globally' },
-      { name: 'Epilepsy', icon: '🔬', stat: '50M patients' },
-    ],
+    title: 'Genomics',
+    subtitle: 'DNA & Variant Screening',
+    image: '/assets/organs/dna-helix-3d.jpg',
+    path: '/ai-assistant',
   },
   {
-    key: 'cardio',
     title: 'Cardiology',
-    subtitle: 'Heart & Vessels',
-    icon: 'favorite',
-    color: 'from-rose-700/90 via-red-800/80',
-    borderColor: 'border-rose-400/30',
-    glowColor: 'shadow-rose-500/40',
-    bgAccent: 'bg-rose-500',
-    image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/SEM_blood_cells.jpg/800px-SEM_blood_cells.jpg',
-    diseases: [
-      { name: 'Coronary Artery', icon: '🫀', stat: '#1 cause of death' },
-      { name: 'Arrhythmia', icon: '📈', stat: '59M affected' },
-      { name: 'Heart Failure', icon: '⚠️', stat: '64M worldwide' },
-    ],
+    subtitle: 'Coronary & Vagal Mapping',
+    image: '/assets/organs/heart-3d.jpg',
+    path: '/interactive-anatomy?system=cardiology',
   },
   {
-    key: 'ortho',
-    title: 'Orthopedics',
-    subtitle: 'Bones & Joints',
-    icon: 'biotech',
-    color: 'from-slate-700/90 via-slate-800/80',
-    borderColor: 'border-slate-400/30',
-    glowColor: 'shadow-slate-500/40',
-    bgAccent: 'bg-slate-500',
-    image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/800px-Camponotus_flavomarginatus_ant.jpg',
-    diseases: [
-      { name: 'Osteoarthritis', icon: '🦴', stat: '530M cases' },
-      { name: 'Osteoporosis', icon: '⚗️', stat: '200M affected' },
-      { name: 'Muscular Dystrophy', icon: '🔬', stat: '250K in India' },
-    ],
+    title: 'Neurology',
+    subtitle: '3D Cortical & Nerve Atlas',
+    image: '/assets/organs/brain-3d.jpg',
+    path: '/interactive-anatomy?system=neurology',
+  },
+  {
+    title: 'Hematology',
+    subtitle: 'Erythrocyte & Lab Panels',
+    image: '/assets/organs/blood-cells-3d.jpg',
+    path: '/patient-portal',
   },
 ];
 
-const RotatingOrganCard = ({ organ, onClick }) => {
-  const [activeDiseaseIdx, setActiveDiseaseIdx] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveDiseaseIdx(i => (i + 1) % organ.diseases.length);
-    }, 2800);
-    return () => clearInterval(timer);
-  }, [organ.diseases.length]);
-
-  return (
-    <motion.div
-      whileHover={{ y: -8 }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={onClick}
-      className={`group relative overflow-hidden rounded-3xl h-[520px] cursor-pointer border ${organ.borderColor} shadow-2xl ${organ.glowColor}`}
-      style={{ perspective: '1000px' }}
-    >
-      {/* Real Rotating Organ Image */}
-      <div className="absolute inset-0 overflow-hidden">
-        <motion.img
-          src={organ.image}
-          alt={organ.title}
-          className="w-full h-full object-cover"
-          animate={{
-            rotateY: isHovered ? [0, 8, -8, 0] : [0, 3, -3, 0],
-            scale: isHovered ? 1.12 : 1.05,
-          }}
-          transition={{
-            rotateY: { duration: isHovered ? 2 : 6, repeat: Infinity, ease: 'easeInOut' },
-            scale: { duration: 0.5 },
-          }}
-          style={{ transformStyle: 'preserve-3d' }}
-        />
-        {/* Slow continuous rotation overlay for 3D effect */}
-        <motion.div
-          className="absolute inset-0"
-          animate={{ backgroundPosition: ['0% 0%', '100% 100%', '0% 0%'] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-          style={{
-            background: 'radial-gradient(ellipse at 30% 40%, rgba(255,255,255,0.08) 0%, transparent 60%)',
-          }}
-        />
-      </div>
-
-      {/* Gradient Overlay */}
-      <div className={`absolute inset-0 bg-gradient-to-t ${organ.color} to-transparent`} />
-
-      {/* Scan Line Animation */}
-      <motion.div
-        className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
-        animate={{ top: ['0%', '100%'] }}
-        transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
-      />
-
-      {/* Corner Glow */}
-      <div className={`absolute top-0 right-0 w-24 h-24 ${organ.bgAccent} opacity-20 rounded-bl-full blur-2xl`} />
-
-      {/* Top Badge */}
-      <div className="absolute top-5 left-5 z-20">
-        <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
-          <span className={`w-1.5 h-1.5 rounded-full ${organ.bgAccent} animate-pulse`} />
-          <span className="text-white text-[10px] font-bold uppercase tracking-widest">Live Analysis</span>
-        </div>
-      </div>
-
-      {/* Bottom Info */}
-      <div className="absolute bottom-0 left-0 right-0 p-7 z-20">
-        {/* Icon + Title */}
-        <div className="mb-4 inline-block p-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
-          <span className="material-symbols-outlined text-3xl text-white">{organ.icon}</span>
-        </div>
-        <h3 className="text-3xl font-bold font-headline text-white mb-1">{organ.title}</h3>
-        <p className="text-white/60 text-sm mb-4">{organ.subtitle}</p>
-
-        {/* Live Disease Ticker */}
-        <div className="h-16">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeDiseaseIdx}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.4 }}
-              className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl px-4 py-3 flex items-center justify-between"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-xl">{organ.diseases[activeDiseaseIdx].icon}</span>
-                <span className="text-white font-bold text-sm">{organ.diseases[activeDiseaseIdx].name}</span>
-              </div>
-              <span className="text-white/60 text-xs font-medium">{organ.diseases[activeDiseaseIdx].stat}</span>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Disease Dots */}
-        <div className="flex gap-1.5 mt-3">
-          {organ.diseases.map((_, i) => (
-            <button
-              key={i}
-              onClick={e => { e.stopPropagation(); setActiveDiseaseIdx(i); }}
-              className={`w-1.5 h-1.5 rounded-full transition-all ${i === activeDiseaseIdx ? 'bg-white w-4' : 'bg-white/30'}`}
-            />
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  );
+const SPECIALTIES = {
+  Cardiology: {
+    doctor: 'Dr. Elena Vance',
+    title: 'Senior Interventional Cardiologist',
+    rating: '4.9 (410 Reviews)',
+    bio: 'Specializes in coronary perfusion imaging, autonomic cardiac nerve pacing, and structural heart diagnostics.',
+    image: '/assets/organs/heart-3d.jpg',
+    patients: '1,800+ Cases',
+  },
+  Neurology: {
+    doctor: 'Dr. Julian Sterling',
+    title: 'Chief of Neuropathology',
+    rating: '5.0 (320 Reviews)',
+    bio: 'Leads functional brain mapping, cranial nerve decompression, and AI-assisted neurodegenerative risk triage.',
+    image: '/assets/organs/brain-3d.jpg',
+    patients: '2,100+ Scans',
+  },
+  Pulmonology: {
+    doctor: 'Dr. Clara Hayes',
+    title: 'Thoracic & Airway Specialist',
+    rating: '4.9 (280 Reviews)',
+    bio: 'Focuses on bronchial hyper-responsiveness, alveolar diffusion diagnostics, and sleep apnea telemetry.',
+    image: '/assets/organs/lungs-3d.jpg',
+    patients: '1,450+ Cases',
+  },
+  Nephrology: {
+    doctor: 'Dr. Priya Patel',
+    title: 'Renal & Metabolic Director',
+    rating: '4.9 (195 Reviews)',
+    bio: 'Expert in glomerular filtration preservation, renal artery Doppler analysis, and nephrolithiasis care.',
+    image: '/assets/organs/kidneys-3d.jpg',
+    patients: '1,200+ Cases',
+  },
 };
 
 const Home = () => {
@@ -182,394 +89,602 @@ const Home = () => {
   const { location, getLocation } = useContext(LocationContext);
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(false);
-  const vantaRef = useRef(null);
-  const [vantaEffect, setVantaEffect] = useState(null);
+  const [activeSpecialty, setActiveSpecialty] = useState('Cardiology');
+  const [activeHotspot, setActiveHotspot] = useState('SA Node & Cardiac Plexus (T1–T4 / CN X)');
 
-  // Vanta Net init
   useEffect(() => {
-    if (!vantaEffect && vantaRef.current) {
-      setVantaEffect(
-        NET({
-          el: vantaRef.current,
-          THREE,
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          minHeight: 200.0,
-          minWidth: 200.0,
-          scale: 1.0,
-          scaleMobile: 1.0,
-          color: 0x1d4ed8,
-          backgroundColor: 0xf8fafc,
-          points: 14,
-          maxDistance: 22.0,
-          spacing: 18.0,
-        })
-      );
+    getLocation();
+  }, []);
+
+  useEffect(() => {
+    if (location.latitude && location.longitude) {
+      setLoading(true);
+      hospitalService
+        .getNearbyHospitals(location.latitude, location.longitude, 5000)
+        .then((res) => setHospitals(res.data.hospitals.slice(0, 3)))
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }
-    return () => { if (vantaEffect) vantaEffect.destroy(); };
-  }, [vantaEffect]);
-
-  useEffect(() => { getLocation(); }, []);
-
-  useEffect(() => {
-    if (location.latitude && location.longitude) fetchNearbyHospitals();
   }, [location.latitude, location.longitude]);
 
-  const fetchNearbyHospitals = async () => {
-    try {
-      setLoading(true);
-      const response = await hospitalService.getNearbyHospitals(location.latitude, location.longitude, 5000);
-      setHospitals(response.data.hospitals.slice(0, 3));
-    } catch (error) {
-      console.error('Error fetching hospitals:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleEmergency = (type) => {
-    if (!isAuthenticated) { navigate('/login'); return; }
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
     navigate(`/${type === 'hospital' ? 'hospitals' : 'blood-requests'}`);
   };
 
+  const specData = SPECIALTIES[activeSpecialty];
+
   return (
-    <div className="bg-surface font-body text-on-surface selection:bg-primary-container selection:text-on-primary-container min-h-screen pt-28">
-
-      {/* ── HERO ── Vanta Net Background + CSS Gradient Mesh */}
-      <section ref={vantaRef} className="relative min-h-[92vh] flex flex-col justify-center overflow-hidden">
-        {/* Unicorn-studio-style holographic gradient mesh overlay */}
-        <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-          <motion.div
-            className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full opacity-30"
-            style={{ background: 'conic-gradient(from 0deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6)' }}
-            animate={{ rotate: 360 }}
-            transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-          />
-          <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full blur-[80px] opacity-20"
-            style={{ background: 'radial-gradient(circle, #3b82f6 0%, transparent 70%)' }} />
-          <motion.div
-            className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full opacity-20"
-            style={{ background: 'conic-gradient(from 180deg, #ec4899, #8b5cf6, #06b6d4, #ec4899)' }}
-            animate={{ rotate: -360 }}
-            transition={{ duration: 25, repeat: Infinity, ease: 'linear' }}
-          />
-          <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full blur-[80px] opacity-15"
-            style={{ background: 'radial-gradient(circle, #8b5cf6 0%, transparent 70%)' }} />
-        </div>
-
-        {/* Neuron dot pattern */}
-        <div className="absolute inset-0 neuron-pattern z-0" />
-
-        <div className="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center w-full py-16">
-          <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }} className="space-y-8">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50/80 text-blue-700 font-semibold text-xs uppercase tracking-widest border border-blue-200/50 backdrop-blur-sm">
-              <span className="material-symbols-outlined text-[14px]">verified</span>
-              World-Class Diagnostic Care
+    <div className="min-h-screen bg-[#F4F5F7] text-[#111315] pt-28 pb-12">
+      {/* ── 1. IMAGE 5 HERO: DIAGNOSTIC EXPERT SYSTEM ── */}
+      <section className="px-4 md:px-8 max-w-[1440px] mx-auto">
+        <div className="relative bg-[#ECEEF2] rounded-[32px] border border-slate-200/80 p-7 md:p-12 lg:p-14 overflow-visible">
+          {/* Top Slash Mini Nav matching Image 5 */}
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-extrabold font-headline text-[#111315]">M</span>
+              <span className="text-xs font-extrabold text-[#0066FF] -mt-2">+</span>
             </div>
-            <h1 className="text-5xl md:text-[5.5rem] font-extrabold font-headline leading-[1.03] tracking-tight text-on-surface">
-              Curating <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 animate-pulse">
-                Precision
-              </span> <br />
-              Medicine.
-            </h1>
-            <p className="text-xl text-on-surface-variant max-w-lg leading-relaxed">
-              Where advanced clinical research meets empathetic patient care. Experience a medical journey designed around your unique biological blueprint.
-            </p>
-            <div className="flex flex-wrap items-center gap-6 pt-4">
-              <motion.button
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => navigate('/hospitals')}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 md:px-10 py-4 md:py-5 rounded-full font-headline font-bold text-base md:text-lg shadow-xl shadow-blue-600/30 hover:shadow-indigo-600/40 transition-all"
-              >
-                Find Hospitals
-              </motion.button>
-              <button onClick={() => navigate('/register')} className="flex items-center gap-2 font-headline font-bold text-primary group">
-                Join MedAccess
-                <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+            <div className="hidden md:flex items-center gap-4 text-xs font-medium text-slate-500">
+              <button type="button" onClick={() => navigate('/interactive-anatomy')} className="hover:text-[#0066FF]">
+                3D Anatomy
+              </button>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/ai-assistant')} className="hover:text-[#0066FF]">
+                Predictor
+              </button>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/patient-portal')} className="hover:text-[#0066FF]">
+                BioSync
+              </button>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/hospitals')} className="hover:text-[#0066FF]">
+                Hospitals
+              </button>
+              <span>/</span>
+              <button type="button" onClick={() => navigate('/emergency')} className="hover:text-[#EF233C]">
+                Emergency
               </button>
             </div>
-
-            {/* Live Stats Bar */}
-            <div className="flex flex-wrap gap-6 pt-2">
-              {[
-                { icon: FiShield, val: '500+', label: 'Hospitals' },
-                { icon: FiHeart, val: '2M+', label: 'Patients' },
-                { icon: FiZap, val: '0.4s', label: 'AI Diagnosis' },
-                { icon: FiActivity, val: '24/7', label: 'Emergency' },
-              ].map(({ icon: Icon, val, label }) => (
-                <div key={label} className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
-                    <Icon className="text-sm" />
-                  </div>
-                  <div>
-                    <div className="font-extrabold text-slate-800 text-sm leading-none">{val}</div>
-                    <div className="text-slate-400 text-[10px] uppercase tracking-widest">{label}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Hero Visual — Animated Rings + Floating Cards */}
-          <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }} className="relative flex justify-center items-center w-full min-h-[520px]">
-            <div className="relative w-full aspect-square max-w-xl">
-              {/* Outer rings */}
-              <motion.div animate={{ rotate: 360 }} transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-0 border border-blue-300/25 rounded-full border-dashed" />
-              <motion.div animate={{ rotate: -360 }} transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-8 border border-indigo-400/30 rounded-full" />
-              <motion.div animate={{ rotate: 360 }} transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-16 border-2 border-cyan-400/40 rounded-full" />
-
-              {/* Center — glowing pulse core */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <motion.div
-                  animate={{ y: [0, -12, 0], scale: [1, 1.06, 1] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-36 h-36 bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 rounded-full flex items-center justify-center shadow-[0_0_80px_30px_rgba(59,130,246,0.35)]"
-                >
-                  <GiCaduceus className="text-white text-6xl" style={{ filter: 'drop-shadow(0 0 12px rgba(255,255,255,0.6))' }} />
-                </motion.div>
-              </div>
-
-              {/* Floating info cards */}
-              <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute top-4 right-0 bg-white/95 backdrop-blur-xl p-4 rounded-2xl shadow-2xl border border-blue-50 z-20 min-w-[140px]">
-                <div className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">AI Diagnostic Speed</div>
-                <div className="text-2xl font-bold text-blue-600">0.4s <span className="text-indigo-500 text-sm">/ scan</span></div>
-              </motion.div>
-
-              <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="absolute bottom-10 left-0 bg-white/95 backdrop-blur-xl p-4 rounded-2xl shadow-2xl border border-rose-50 z-20 min-w-[140px]">
-                <div className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Hospitals Network</div>
-                <div className="text-xl font-bold text-rose-500">500+ <span className="text-slate-400 text-xs font-normal">facilities</span></div>
-              </motion.div>
-
-              <motion.div animate={{ y: [-5, 5, -5] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-                className="absolute bottom-20 right-2 bg-white/95 backdrop-blur-xl p-3 rounded-2xl shadow-2xl border border-emerald-50 z-20">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-                  <div className="text-[9px] text-emerald-700 font-bold uppercase">Live Emergency</div>
-                </div>
-                <div className="text-lg font-bold text-slate-800 mt-0.5">24 / 7</div>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── Emergency Panel ── */}
-      <section className="py-12 bg-white">
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12 w-full">
-          <EmergencyPanel onEmergency={handleEmergency} location={location} />
-        </div>
-      </section>
-      {/* Interactive Organ Viewer */}
-      <InteractiveOrganViewer />
-      {/* ── CORE DISCIPLINES — Real Rotating Organ Images ── */}
-      <section className="py-32 bg-slate-950 overflow-hidden relative">
-        {/* Background gradient mesh */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-[100px]" />
-        </div>
-
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12 relative z-10">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
-            <div>
-              <span className="text-blue-400 font-bold uppercase tracking-widest text-xs mb-4 block">Core Disciplines</span>
-              <h2 className="text-4xl md:text-5xl font-extrabold font-headline text-white tracking-tight">
-                Interactive <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">Organ Systems</span>
-              </h2>
-              <p className="text-slate-400 max-w-md mt-3">Live rotating anatomy with real-time disease statistics. Click any card to explore the full interactive anatomy teacher.</p>
-            </div>
-            <button onClick={() => navigate('/interactive-anatomy')} className="flex items-center gap-2 text-blue-400 font-bold hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-5 py-3 rounded-full border border-white/10 flex-shrink-0">
-              Explore all <FiArrowRight />
+            <button
+              type="button"
+              onClick={() => navigate('/ai-assistant')}
+              className="px-5 py-2.5 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white text-xs font-semibold shadow-lg shadow-[#0066FF]/25 transition-all"
+            >
+              Start Program
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {ORGANS.map(organ => (
-              <RotatingOrganCard key={organ.key} organ={organ} onClick={() => navigate('/interactive-anatomy')} />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 space-y-7">
+              <h1 className="text-5xl sm:text-6xl xl:text-[5.25rem] font-extrabold font-headline leading-[0.98] tracking-[-0.04em] text-[#111315]">
+                Diagnostic <br />
+                Expert System<span className="text-[#0066FF]">.</span>
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-6 pt-2">
+                <p className="text-sm text-[#5A6270] max-w-sm leading-relaxed">
+                  Clinical-grade 3D anatomical dissection with real nerve labeling, ensemble ML disease prediction, and live Gemini medical intelligence.
+                </p>
+                <div className="text-xs font-semibold text-slate-400 tracking-widest uppercase">
+                  / EST 2026
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/interactive-anatomy')}
+                  className="inline-flex items-center gap-2.5 pl-6 pr-2 py-2 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-sm font-semibold transition-all shadow-lg"
+                >
+                  <span>Explore 3D Organs</span>
+                  <span className="w-8 h-8 rounded-full bg-[#0066FF] flex items-center justify-center">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/ai-assistant')}
+                  className="px-6 py-3 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-sm font-semibold text-[#111315] transition-all"
+                >
+                  Run Disease Predictor
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 text-xs font-semibold text-slate-400">
+                <span className="text-[#0066FF]">3D</span>
+                <span>/</span>
+                <span>ML</span>
+                <span>/</span>
+                <span>GEMINI</span>
+              </div>
+            </div>
+
+            {/* Right Overlapping Hyper-Realistic Anatomical Heart with Hotspots (Image 1 & 5) */}
+            <div className="lg:col-span-5 relative flex flex-col items-center justify-center">
+              <div className="relative w-72 h-72 sm:w-88 sm:h-88 flex items-center justify-center">
+                <div className="absolute inset-4 rounded-full border border-white/80 bg-white/40 backdrop-blur-sm" />
+                <motion.img
+                  src="/assets/organs/heart-3d.jpg"
+                  alt="3D Anatomical Heart"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="relative z-10 w-64 h-64 sm:w-76 sm:h-76 object-contain rounded-full mix-blend-multiply cursor-pointer"
+                  onClick={() => navigate('/interactive-anatomy?system=cardiology')}
+                />
+
+                {/* Clickable Hotspot Nodes matching Image 1 & 5 */}
+                {[
+                  { top: '22%', left: '54%', label: 'Aortic Arch & Baroreceptors (CN X)' },
+                  { top: '42%', left: '34%', label: 'SA Node & Cardiac Plexus (T1–T4 / CN X)' },
+                  { top: '58%', left: '58%', label: 'LAD Coronary Artery & Autonomic Fibers' },
+                  { top: '76%', left: '44%', label: 'Left Ventricular Purkinje Network' },
+                ].map((spot) => (
+                  <button
+                    key={spot.label}
+                    type="button"
+                    onClick={() => setActiveHotspot(spot.label)}
+                    style={{ top: spot.top, left: spot.left }}
+                    className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 flex items-center justify-center shadow-md transition-transform hover:scale-125 ${
+                      activeHotspot === spot.label
+                        ? 'bg-[#0066FF] border-white scale-110'
+                        : 'bg-white/95 border-[#0066FF]/40'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        activeHotspot === spot.label ? 'bg-white' : 'bg-[#0066FF]'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-2 px-4 py-2 rounded-full bg-white border border-slate-200/80 shadow-sm text-xs font-semibold text-[#111315] flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#EF233C] animate-pulse" />
+                <span>{activeHotspot}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Full-Width Cobalt Blue Ticker Strip matching Image 5 */}
+        <div className="mt-4 bg-[#0066FF] text-white rounded-full py-3.5 px-6 overflow-hidden shadow-lg shadow-[#0066FF]/20">
+          <div className="animate-marquee flex items-center gap-10 text-sm font-semibold tracking-wide">
+            {[
+              'Our Technology',
+              'Precision Diagnostics',
+              '3D Nerve Partitioning',
+              'Ensemble ML Triage',
+              'Gemini Clinical Insights',
+              'Our Technology',
+              'Precision Diagnostics',
+              '3D Nerve Partitioning',
+              'Ensemble ML Triage',
+              'Gemini Clinical Insights',
+            ].map((txt, idx) => (
+              <span key={idx} className="flex items-center gap-8 whitespace-nowrap">
+                <span>{txt}</span>
+                <Plus className="w-4 h-4 opacity-70" />
+              </span>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── NEARBY HOSPITALS ── */}
-      <section className="py-24 bg-white">
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12">
-          <div className="flex justify-between items-end mb-12">
-            <div>
-              <span className="text-primary font-bold uppercase tracking-widest text-xs mb-4 block">Location Based</span>
-              <h2 className="text-4xl font-extrabold font-headline mb-4">Nearby Hospitals</h2>
+      {/* ── 2. IMAGE 1 (M+ CONDITION GRID + LIVE VITALS) ── */}
+      <section className="py-12 px-4 md:px-8 max-w-[1440px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left: How Are You Feeling Today + 2x2 Organ Grid (Image 1 Middle Screen) */}
+          <div className="lg:col-span-7 bg-white rounded-[28px] border border-slate-200/70 p-7 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+              <div>
+                <p className="text-xs font-semibold text-slate-400">
+                  Good Morning, {user?.name || 'Patient'}
+                </p>
+                <h2 className="text-3xl font-extrabold font-headline text-[#111315] mt-1">
+                  How Are You Feeling Today?
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/annual-checkup')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/70 text-xs font-semibold text-[#111315]"
+                >
+                  <Stethoscope className="w-3.5 h-3.5 text-[#0066FF]" />
+                  <span>Checkup</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/appointments')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4F5F7] hover:bg-slate-200/70 text-xs font-semibold text-[#111315]"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-[#0066FF]" />
+                  <span>Consult</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/emergency')}
+                  className="w-9 h-9 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white flex items-center justify-center shadow-md"
+                >
+                  <Phone className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <button onClick={() => navigate('/hospitals')} className="text-primary font-bold hover:underline flex items-center gap-2">
-              View All <FiArrowRight />
+
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-bold text-[#111315]">Your condition</span>
+              <span className="px-3 py-1 rounded-full bg-[#DCE8FF] text-[#0066FF] text-[11px] font-bold">
+                • Health
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { label: 'Liver & Portal', img: '/assets/organs/liver-3d.jpg', sys: 'hepatology', highlight: false },
+                { label: 'My Heart', img: '/assets/organs/heart-3d.jpg', sys: 'cardiology', highlight: true },
+                { label: 'Blood Cells', img: '/assets/organs/blood-cells-3d.jpg', sys: 'cardiology', highlight: false },
+                { label: 'Neural Brain', img: '/assets/organs/brain-3d.jpg', sys: 'neurology', highlight: false },
+              ].map((card) => (
+                <button
+                  key={card.label}
+                  type="button"
+                  onClick={() => navigate(`/interactive-anatomy?system=${card.sys}`)}
+                  className="group relative bg-[#F4F5F7] hover:bg-[#ECEEF2] rounded-[24px] p-4 h-48 flex flex-col items-center justify-center overflow-hidden border border-slate-200/60 transition-all"
+                >
+                  <img
+                    src={card.img}
+                    alt={card.label}
+                    className="h-32 w-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+                  />
+                  {card.highlight ? (
+                    <div className="mt-2 w-full bg-white rounded-full px-3.5 py-1.5 flex items-center justify-between shadow-sm">
+                      <span className="text-xs font-bold text-[#111315]">{card.label}</span>
+                      <span className="w-7 h-7 rounded-full bg-[#0066FF] text-white flex items-center justify-center">
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="mt-2 text-xs font-semibold text-slate-600">{card.label}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: M+ Live Vitals Sparkline Stack (Image 1 Right Screen) */}
+          <div className="lg:col-span-5 bg-white rounded-[28px] border border-slate-200/70 p-7 shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-xl font-extrabold font-headline text-[#111315]">
+                Biometric Telemetry
+              </h3>
+              <button
+                type="button"
+                onClick={() => navigate('/patient-portal')}
+                className="text-xs font-semibold text-[#0066FF] hover:underline flex items-center gap-1"
+              >
+                BioSync <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-3.5">
+              {[
+                {
+                  label: 'Heart Rate',
+                  val: '120 bpm',
+                  active: true,
+                  icon: HeartPulse,
+                  path: 'M 0 14 L 18 14 L 24 4 L 30 22 L 36 10 L 42 14 L 68 14',
+                  stroke: '#0066FF',
+                },
+                {
+                  label: 'Blood Status',
+                  val: '116/70',
+                  active: false,
+                  icon: Droplets,
+                  path: 'M 0 14 Q 18 6 34 14 T 68 12',
+                  stroke: '#64748B',
+                },
+                {
+                  label: 'Blood Count',
+                  val: '80-90',
+                  active: false,
+                  icon: BarChart3,
+                  path: 'M 0 16 L 14 10 L 28 18 L 42 8 L 56 15 L 68 11',
+                  stroke: '#64748B',
+                },
+                {
+                  label: 'Glucose Level',
+                  val: '94 mg/dL',
+                  active: false,
+                  icon: Activity,
+                  path: 'M 0 12 Q 20 18 36 10 T 68 14',
+                  stroke: '#0D7377',
+                },
+              ].map((row) => {
+                const Icon = row.icon;
+                return (
+                  <div
+                    key={row.label}
+                    className="rounded-2xl bg-[#F4F5F7] p-3 flex items-center justify-between gap-3 border border-slate-200/50"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                          row.active
+                            ? 'bg-[#0066FF] text-white shadow-md shadow-[#0066FF]/25'
+                            : 'bg-white text-slate-700 border border-slate-200/70'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-500">{row.label}</div>
+                        <div
+                          className={`text-sm font-extrabold tabular-nums ${
+                            row.active ? 'text-[#0066FF]' : 'text-[#111315]'
+                          }`}
+                        >
+                          {row.val}
+                        </div>
+                      </div>
+                    </div>
+
+                    <svg viewBox="0 0 70 24" className="w-16 h-6 shrink-0">
+                      <path
+                        d={row.path}
+                        fill="none"
+                        stroke={row.stroke}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+
+                    <span className="px-2.5 py-1 rounded-full bg-white text-[10px] font-bold text-[#0066FF] border border-slate-200/70 shrink-0">
+                      • Now
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 3. IMAGE 4: INTERACTIVE 3D ORGAN & NERVE DISSECTION STAGE ── */}
+      <InteractiveOrganViewer />
+
+      {/* ── 4. IMAGE 5: OUR EXPERTISE 2x2 CLINICAL CARDS ── */}
+      <section className="py-10 px-4 md:px-8 max-w-[1440px] mx-auto">
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <h2 className="text-4xl font-extrabold font-headline text-[#111315]">
+              Our Expertise<span className="text-[#0066FF]"> .</span>
+            </h2>
+            <p className="text-sm text-[#5A6270] mt-1">
+              Precision diagnostics spanning molecular genomics, neuropathology, and vascular imaging.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/ai-assistant')}
+            className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-slate-200 text-xs font-bold hover:border-[#0066FF]"
+          >
+            <span>Open AI Expert</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {EXPERTISE_CARDS.map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => navigate(item.path)}
+              className="group bg-white hover:bg-[#ECEEF2] rounded-[28px] border border-slate-200/70 p-6 flex items-center justify-between gap-6 transition-all shadow-[0_8px_24px_rgba(15,23,42,0.03)] text-left"
+            >
+              <div className="w-36 h-28 rounded-2xl bg-[#F4F5F7] overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-2xl font-bold font-headline text-[#111315]">{item.title}</h3>
+                <p className="text-xs text-slate-500 mt-1">{item.subtitle}</p>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#F4F5F7] group-hover:bg-[#0066FF] group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 5. IMAGE 2 (NUREXA): TEAL RIBBON, SPECIALISTS & TRUST STATS ── */}
+      <section className="py-8 overflow-hidden">
+        <div className="-rotate-1 bg-[#0D7377] text-white py-3.5 shadow-md">
+          <div className="animate-marquee flex items-center gap-8 text-sm font-semibold">
+            {[
+              'Passionate • Trusted • Experienced • Caring • Reliable • Skilled • Friendly',
+              'Passionate • Trusted • Experienced • Caring • Reliable • Skilled • Friendly',
+              'Passionate • Trusted • Experienced • Caring • Reliable • Skilled • Friendly',
+            ].map((line, idx) => (
+              <span key={idx} className="whitespace-nowrap tracking-wide">
+                {line}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-12 px-4 md:px-8 max-w-[1440px] mx-auto">
+        <div className="bg-white rounded-[32px] border border-slate-200/70 p-7 md:p-12 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+          <div className="text-center max-w-xl mx-auto mb-8">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0D7377]">
+              Areas of Expertise
+            </span>
+            <h2 className="text-3xl md:text-4xl font-extrabold font-headline text-[#111315] mt-2">
+              Our Clinical Specialists
+            </h2>
+          </div>
+
+          {/* Specialty Tabs matching Image 2 */}
+          <div className="flex flex-wrap justify-center gap-2 mb-8">
+            {Object.keys(SPECIALTIES).map((spec) => (
+              <button
+                key={spec}
+                type="button"
+                onClick={() => setActiveSpecialty(spec)}
+                className={`px-5 py-2.5 rounded-full text-xs font-semibold transition-all ${
+                  activeSpecialty === spec
+                    ? 'bg-[#0D7377] text-white shadow-sm'
+                    : 'bg-[#F4F5F7] text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                {spec}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-[#F4F5F7] rounded-[28px] p-6 md:p-8 mb-8">
+            <div className="lg:col-span-4 flex justify-center">
+              <div className="w-56 h-56 rounded-[24px] bg-white p-4 flex items-center justify-center border border-slate-200/70 shadow-sm">
+                <img
+                  src={specData.image}
+                  alt={activeSpecialty}
+                  className="w-full h-full object-contain mix-blend-multiply"
+                />
+              </div>
+            </div>
+            <div className="lg:col-span-8 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="text-2xl font-extrabold font-headline text-[#111315]">
+                  {specData.doctor}
+                </h3>
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                  • Available Today
+                </span>
+              </div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0D7377]">
+                {specData.title} • {specData.patients}
+              </p>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <span>{specData.rating}</span>
+              </div>
+              <p className="text-sm text-[#5A6270] leading-relaxed max-w-2xl">{specData.bio}</p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/appointments')}
+                  className="px-6 py-2.5 rounded-full bg-[#111315] hover:bg-[#0D7377] text-white text-xs font-semibold transition-colors"
+                >
+                  Book Appointment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/interactive-anatomy')}
+                  className="px-6 py-2.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#111315] hover:border-[#0066FF]"
+                >
+                  Inspect {activeSpecialty} 3D
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Nurexa 3-Column Metrics Grid (120K+ / 94% / 25K+) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="rounded-[24px] bg-[#F4F5F7] p-6 border border-slate-200/60">
+              <div className="text-xs text-slate-500 font-medium mb-3">
+                Clinical evaluations completed across partner networks
+              </div>
+              <div className="text-4xl font-extrabold font-headline text-[#111315] tabular-nums">
+                120k+
+              </div>
+            </div>
+            <div className="rounded-[24px] bg-[#0D7377] text-white p-6 shadow-lg shadow-[#0D7377]/20">
+              <div className="text-xs text-teal-100 font-medium mb-3">
+                Patient diagnostic satisfaction &amp; triage accuracy
+              </div>
+              <div className="text-4xl font-extrabold font-headline tabular-nums">94%</div>
+            </div>
+            <div className="rounded-[24px] bg-[#F4F5F7] p-6 border border-slate-200/60">
+              <div className="text-xs text-slate-500 font-medium mb-3">
+                Verified specialist &amp; diagnostic imaging facilities
+              </div>
+              <div className="text-4xl font-extrabold font-headline text-[#111315] tabular-nums">
+                25k+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6. EMERGENCY QUICK ACCESS & NEARBY HOSPITALS ── */}
+      <section className="py-6 px-4 md:px-8 max-w-[1440px] mx-auto space-y-10">
+        <EmergencyPanel onEmergency={handleEmergency} location={location} />
+
+        <div className="bg-white rounded-[32px] border border-slate-200/70 p-7 md:p-10 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-wrap justify-between items-end gap-4 mb-8">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-[#0066FF]">
+                Location Network
+              </span>
+              <h2 className="text-3xl font-extrabold font-headline text-[#111315] mt-1">
+                Nearby Hospitals
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/hospitals')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#F4F5F7] hover:bg-slate-200/70 text-xs font-bold text-[#111315]"
+            >
+              <span>View All Facilities</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {loading ? (
             <div className="grid md:grid-cols-3 gap-6">
-              {[1, 2, 3].map(i => <div key={i} className="bg-surface-container h-80 rounded-3xl animate-pulse" />)}
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="bg-[#F4F5F7] h-72 rounded-[24px] animate-pulse" />
+              ))}
             </div>
           ) : hospitals.length > 0 ? (
             <div className="grid md:grid-cols-3 gap-6">
-              {hospitals.map(hospital => (
-                <div key={hospital.id} className="hover:scale-[1.02] transition-transform">
-                  <HospitalCard hospital={hospital} userLocation={location} />
-                </div>
+              {hospitals.map((hospital) => (
+                <HospitalCard key={hospital.id} hospital={hospital} userLocation={location} />
               ))}
             </div>
           ) : (
-            <div className="bg-surface-container-low p-12 rounded-3xl text-center text-on-surface-variant border border-outline-variant/30">
-              <span className="material-symbols-outlined text-4xl text-outline mb-4">location_off</span>
-              <h3 className="text-xl font-bold font-headline mb-2 text-on-surface">Location Access Required</h3>
-              <p className="max-w-md mx-auto mb-6">We need your location to find the best healthcare facilities near you.</p>
-              <button onClick={getLocation} className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary-container transition-colors shadow-lg shadow-primary/20">
+            <div className="bg-[#F4F5F7] p-10 rounded-[24px] text-center border border-slate-200/60">
+              <MapPin className="w-8 h-8 text-[#0066FF] mx-auto mb-3" />
+              <h3 className="text-lg font-bold font-headline text-[#111315]">
+                Enable Location Access
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-5">
+                Allow geolocation to surface nearby emergency centers, hospitals, and verified pharmacies.
+              </p>
+              <button
+                type="button"
+                onClick={getLocation}
+                className="px-6 py-2.5 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-xs font-semibold transition-colors"
+              >
                 Enable Location
               </button>
             </div>
           )}
         </div>
       </section>
-
-      {/* ── SPECIALISTS ── */}
-      <section className="py-24 bg-surface">
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12">
-          <div className="flex flex-col items-center text-center mb-20">
-            <span className="text-primary font-bold uppercase tracking-widest text-xs mb-4 block">Elite Faculty</span>
-            <h2 className="text-5xl font-extrabold font-headline mb-6">Meet Our Specialists</h2>
-            <div className="w-20 h-1 bg-tertiary rounded-full" />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { name: 'Dr. Julian Sterling', role: 'Chief of Neurosurgery', school: 'Harvard Medical School', img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAi0zBjgSgULjJJ3FlF5vGdXOthCgfQUFJeT0uq0cIrM94cLcVMrpPZtlIs6IucE6fU5PwL92EnobbuNEc6sO0Kt73eK-c4MzJFiDCyRxAtxCeePM3sGkQay1tTMFdpqiTBoIq8Sc_NurJHZHGTWzQgJB6jCmdKog0YQ07c5ctw5dUomqx3BBxu4hYpAHLAA8aqalM5_WrcA80HvKBxSBNdvVO0TiGs0xGqNordVZjPbtyIOjAvGEavHClFhhK_df2JoGVD4-hq5aI', onDuty: true },
-              { name: 'Dr. Elena Vance', role: 'Cardiology Director', school: 'Yale School of Medicine', img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCMK5OH2gtcb2LCncMBUZyY9EAEsG25qGjXxNpxbGmvnzl4GMbYV9Wcy1p_bFwkEsDL5D7nSGkVfEyqblAdCsmtttriQ9S5S3VaMhluqiGn7QvaY7-1QIJ9BCAHFBYRTsFXcDd7rqduGDgSOsJpzkaiU4H7n8UoplriHHx3Q1AKOryiF6u-zHCLUhvkd8OYXPB0uIUiAyo7RdhJ2bs07ERuw-C-DSduOI9y2rChwD3GjqISh_g2Zu81kJlqxhfgwo8m5gVtrgXdzaI', onDuty: false },
-              { name: 'Dr. Marcus Chen', role: 'Molecular Radiologist', school: 'Stanford Medicine', img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9GCxNS1eggJX-NyB1KRWh37VXA48KeUZnbMLBi50FREseQVqKvLEmeTb0IZqcFUjDhJ2clyEPnCoMo2OAZsX-cE0lbwmTna8IWZKZr2AkjfXuY1O3heDe5GVxa3RNOgZ7YEFyIg3T2_jc9dMaQB6LQenUNt37rjwnKSRQEepsHiYog06Iv0EGGL203TJYkaEZx29PRNQaqPceQNsm0K0_odF4uiVTgns8WwRHA77k_QI-7Z1JTPQGvqqVmqQlG3Hzz1PDLi1ISYA', onDuty: true },
-              { name: 'Dr. Sarah Laine', role: 'Genomics Researcher', school: 'Johns Hopkins', img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCIhYBvRHN4RfhoVYgOWZniUceBf9mFZnDxsqpsjx2tuCk4qmJPc-eYR0e6sD53wrqZM3LF9ikiFO6-I96zosgWHZ2ol-JvUklVKBkU7pGD27SJXVmweTd71DvLTtTljBH6g4l6YJFT4UVf7VYWtMXRMkQGf25SRm65qBch1fSyO867mOnZvWTvhXWAjPSzngmmzzcK0IR9FgkxLAMGw5FBl7W2qF83IB8hvAfGxAACThanvaExuOI1RCCie1i1HGXY8AoVUP3TkeE', onDuty: false },
-            ].map(doc => (
-              <div key={doc.name} className="group">
-                <div className="aspect-[3/4] rounded-3xl overflow-hidden mb-6 relative">
-                  <img alt={doc.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src={doc.img} />
-                  {doc.onDuty && (
-                    <div className="absolute bottom-4 right-4 bg-tertiary-container text-on-tertiary-container px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-lg">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      ON DUTY
-                    </div>
-                  )}
-                </div>
-                <h4 className="text-xl font-bold font-headline text-on-surface">{doc.name}</h4>
-                <p className="text-primary text-sm font-semibold mb-2">{doc.role}</p>
-                <p className="text-xs text-on-surface-variant italic">{doc.school}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── PATIENT PORTAL PREVIEW ── */}
-      <section className="py-24 bg-surface-container-high overflow-hidden">
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-            <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="order-2 lg:order-1 relative">
-              <div className="relative z-10 p-8 rounded-[2rem] bg-white shadow-2xl border border-white/50">
-                <div className="flex justify-between items-center mb-10">
-                  <div>
-                    <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest block">Welcome Back</div>
-                    <div className="text-2xl font-bold font-headline">{user?.name || 'Patient #CC-9421'}</div>
-                  </div>
-                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-primary">
-                    <span className="material-symbols-outlined">person</span>
-                  </div>
-                </div>
-                <div className="space-y-6">
-                  <div className="p-6 rounded-2xl bg-surface-container-low flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                        <span className="material-symbols-outlined">calendar_today</span>
-                      </div>
-                      <div>
-                        <div className="font-bold">Annual Check-up</div>
-                        <div className="text-xs text-slate-500">Oct 24, 2024 at 10:00 AM</div>
-                      </div>
-                    </div>
-                    <button onClick={() => navigate('/annual-checkup')} className="text-primary font-bold text-sm tracking-wide hover:underline">Reschedule</button>
-                  </div>
-                  <div className="p-6 rounded-2xl bg-surface-container-low flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-tertiary/10 flex items-center justify-center text-tertiary">
-                        <span className="material-symbols-outlined">lab_research</span>
-                      </div>
-                      <div>
-                        <div className="font-bold">Lab Results Ready</div>
-                        <div className="text-xs text-slate-500">Metabolic Panel Available</div>
-                      </div>
-                    </div>
-                    <button onClick={() => navigate('/appointments')} className="bg-tertiary text-white px-4 py-2 rounded-full text-xs font-bold shadow-md hover:scale-105 transition-transform">View Rx</button>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute -top-10 -left-10 w-40 h-40 bg-primary/20 rounded-full blur-3xl -z-0" />
-              <div className="absolute -bottom-10 -right-10 w-60 h-60 bg-tertiary/20 rounded-full blur-3xl -z-0" />
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0, x: 50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="order-1 lg:order-2">
-              <h2 className="text-4xl font-extrabold font-headline mb-6 text-on-surface">Your Health, <br /><span className="text-primary">Fully Curated.</span></h2>
-              <p className="text-on-surface-variant text-lg leading-relaxed mb-8">
-                Our proprietary patient portal offers real-time access to clinical data, genetic insights, and direct communication with your care team. Total transparency for total peace of mind.
-              </p>
-              <ul className="space-y-4 mb-10">
-                {['Biometric health tracking integration', 'Secure multi-factor data encryption', 'Direct-to-Specialist messaging'].map(item => (
-                  <li key={item} className="flex items-center gap-3 text-on-surface font-medium">
-                    <span className="material-symbols-outlined text-tertiary text-xl">check_circle</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <button
-                onClick={() => isAuthenticated ? navigate('/dashboard') : navigate('/login')}
-                className="bg-primary-container text-white px-10 py-4 rounded-full font-headline font-bold shadow-xl shadow-primary-container/20 hover:bg-primary transition-colors"
-              >
-                Access Patient Portal
-              </button>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── HOSPITAL CTA Banner ── */}
-      <section className="py-20 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 relative overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none">
-          <motion.div className="absolute top-0 left-1/3 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl"
-            animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 6, repeat: Infinity }} />
-        </div>
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12 text-center relative z-10">
-          <h2 className="text-4xl md:text-5xl font-extrabold font-headline text-white mb-4">
-            Is your hospital <span className="text-cyan-400">on the network?</span>
-          </h2>
-          <p className="text-slate-400 text-lg max-w-lg mx-auto mb-8">
-            Join thousands of healthcare providers on MediAccess. Register your hospital and start managing appointments, patients, and resources with ease.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-              onClick={() => navigate('/register-hospital')}
-              className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-10 py-4 rounded-full font-bold shadow-xl shadow-blue-500/30 text-lg"
-            >
-              Register Your Hospital
-            </motion.button>
-            <button onClick={() => navigate('/hospitals')} className="border border-white/20 text-white px-10 py-4 rounded-full font-bold hover:bg-white/5 transition-colors text-lg">
-              Browse Hospitals
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };
-
 
 export default Home;

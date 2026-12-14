@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiCheckCircle, FiActivity, FiShield, FiCalendar, FiClock, FiFileText, FiThermometer, FiHeart } from 'react-icons/fi';
+import { CheckCircle2, Activity, ShieldCheck, HeartPulse, Calendar, Clock, FileText, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -10,27 +10,24 @@ const packages = [
     id: 'basic',
     title: 'Essential Wellness',
     price: '$199',
-    icon: <FiActivity className="text-3xl text-emerald-500" />,
-    color: 'emerald',
-    tests: ['Complete Blood Count (CBC)', 'Basic Metabolic Panel', 'Lipid Profile', 'Blood Pressure Check']
+    icon: Activity,
+    tests: ['Complete Blood Count (CBC)', 'Basic Metabolic Panel', 'Lipid Profile', 'Blood Pressure Check'],
   },
   {
     id: 'advanced',
     title: 'Comprehensive Matrix',
     price: '$399',
-    icon: <FiShield className="text-3xl text-blue-500" />,
-    color: 'blue',
+    icon: ShieldCheck,
     popular: true,
-    tests: ['All Essential Tests', 'Thyroid Panel (TSH)', 'HbA1c (Diabetes)', 'Advanced Lipoproteins', 'Vitamin D & B12 Levels']
+    tests: ['All Essential Tests', 'Thyroid Panel (TSH)', 'HbA1c (Diabetes)', 'Advanced Lipoproteins', 'Vitamin D & B12'],
   },
   {
     id: 'premium',
     title: 'Executive Genomic',
     price: '$899',
-    icon: <FiHeart className="text-3xl text-purple-500" />,
-    color: 'purple',
-    tests: ['All Comprehensive Tests', 'Genetic Risk Markers', 'Cardiac Stress Test', 'Full Body MRI Scan', 'Hormonal Synthesis Panel']
-  }
+    icon: HeartPulse,
+    tests: ['All Comprehensive Tests', 'Genetic Risk Markers', 'Cardiac Stress Test', 'Full Body MRI Scan', 'Hormonal Panel'],
+  },
 ];
 
 const AnnualCheckup = () => {
@@ -41,23 +38,18 @@ const AnnualCheckup = () => {
   const [patientHistory, setPatientHistory] = useState('');
   const navigate = useNavigate();
 
-  const handleNext = () => setStep(prev => prev + 1);
-  const handleBack = () => setStep(prev => prev - 1);
-
   const handleConfirm = async () => {
     try {
       if (!selectedPackage) return;
-      const amountStr = selectedPackage.price.replace('$', '').replace(/,/g, '');
-      const amount = Number(amountStr);
-
+      const amount = Number(selectedPackage.price.replace('$', '').replace(/,/g, ''));
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
       const orderRes = await axios.post(`${apiUrl}/payment/create-order`, { amount });
 
       const options = {
         key: orderRes.data.key,
         amount: orderRes.data.order.amount,
-        currency: "USD", // Example: keeping currency as per selectedPackage.price ($). In prod, standardise to INR/USD.
-        name: "MediAccess Network",
+        currency: 'USD',
+        name: 'MedAccess M+ Network',
         description: `Check-up package: ${selectedPackage.title}`,
         order_id: orderRes.data.order.id,
         handler: async function (response) {
@@ -65,259 +57,193 @@ const AnnualCheckup = () => {
             await axios.post(`${apiUrl}/payment/verify`, {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature
+              razorpay_signature: response.razorpay_signature,
             });
-            // Payment successful
             toast.success('Payment verified successfully!');
             setStep(4);
-          } catch (err) {
+          } catch {
             toast.error('Payment verification failed.');
           }
         },
-        prefill: {
-          // If we have user details from a context we'd populate them here
-          name: "Patient Name",
-          email: "patient@example.com",
-          contact: "9999999999"
-        },
-        theme: {
-          color: "#10b981"
-        }
+        theme: { color: '#0066FF' },
       };
 
       const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', function (response){
-        toast.error('Payment failed!');
-      });
+      rzp.on('payment.failed', () => toast.error('Payment failed!'));
       rzp.open();
-    } catch (error) {
-      toast.error('Could not initiate payment. Please try again later.');
+    } catch {
+      toast.error('Could not initiate payment. Please ensure backend payment keys are configured.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pt-28 pb-20 font-body">
-      <div className="max-w-5xl mx-auto px-6 md:px-12">
-        {/* Header Banner */}
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full text-xs font-bold uppercase tracking-widest mb-6">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Preventive Care
-          </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold font-headline text-slate-800">
-            Annual Health <span className="text-emerald-500">Check-up</span>
+    <div className="min-h-screen bg-[#F4F5F7] text-[#111315] pt-24 pb-16 px-4 md:px-8">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <div className="text-center">
+          <span className="px-3 py-1 rounded-full bg-[#DCE8FF] text-[#0F2958] text-[11px] font-bold uppercase tracking-widest">
+            Preventive Diagnostics
+          </span>
+          <h1 className="text-3xl md:text-5xl font-extrabold font-headline mt-3">
+            Annual Health Check-up<span className="text-[#0066FF]">.</span>
           </h1>
-          <p className="mt-4 text-slate-500 max-w-xl mx-auto text-lg">
-            Stay ahead of potential health risks with our AI-driven comprehensive diagnostic screenings.
+          <p className="text-sm text-[#5A6270] mt-2 max-w-xl mx-auto">
+            Select a clinical screening tier, book your diagnostic slot, and sync results directly into BioSync.
           </p>
         </div>
 
-        {/* Stepper Progress */}
-        <div className="flex items-center justify-between mb-12 relative max-w-3xl mx-auto">
-           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-slate-200 z-0 rounded-full"></div>
-           <div className={`absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-emerald-500 z-0 rounded-full transition-all duration-500`} style={{ width: `${((step - 1) / 3) * 100}%` }}></div>
-           
-           {[1, 2, 3, 4].map((num) => (
-             <div key={num} className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition-colors duration-500 ${
-               step >= num ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white text-slate-400 border-2 border-slate-200'
-             }`}>
-               {step > num ? <FiCheckCircle /> : num}
-             </div>
-           ))}
+        {/* Stepper */}
+        <div className="flex items-center justify-between max-w-xl mx-auto relative">
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 bg-slate-200 rounded-full" />
+          <div
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-[#0066FF] rounded-full transition-all duration-300"
+            style={{ width: `${((step - 1) / 3) * 100}%` }}
+          />
+          {[1, 2, 3, 4].map((num) => (
+            <div
+              key={num}
+              className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold ${
+                step >= num ? 'bg-[#0066FF] text-white' : 'bg-white text-slate-400 border border-slate-200'
+              }`}
+            >
+              {step > num ? <CheckCircle2 className="w-4 h-4" /> : num}
+            </div>
+          ))}
         </div>
 
-        <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 md:p-12 min-h-[500px] relative overflow-hidden">
+        <div className="bg-white rounded-[32px] border border-slate-200/70 p-6 md:p-10 shadow-sm">
           <AnimatePresence mode="wait">
-            
-            {/* STEP 1: Select Package */}
             {step === 1 && (
-              <motion.div 
-                key="step1"
-                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-              >
-                <h2 className="text-2xl font-bold mb-8 text-center">Select Your Diagnostic Package</h2>
-                <div className="grid md:grid-cols-3 gap-6">
-                  {packages.map(pkg => (
-                    <div 
-                      key={pkg.id} 
-                      onClick={() => setSelectedPackage(pkg)}
-                      className={`relative cursor-pointer rounded-3xl p-6 border-2 transition-all ${
-                        selectedPackage?.id === pkg.id 
-                          ? `border-${pkg.color}-500 bg-${pkg.color}-50 shadow-lg scale-105` 
-                          : 'border-slate-100 hover:border-slate-300'
-                      }`}
-                    >
-                      {pkg.popular && (
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">
-                          Most Recommended
+              <motion.div key="s1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div className="grid md:grid-cols-3 gap-5">
+                  {packages.map((pkg) => {
+                    const Icon = pkg.icon;
+                    const active = selectedPackage?.id === pkg.id;
+                    return (
+                      <button
+                        type="button"
+                        key={pkg.id}
+                        onClick={() => setSelectedPackage(pkg)}
+                        className={`text-left rounded-[24px] p-6 border-2 transition-all flex flex-col justify-between ${
+                          active
+                            ? 'border-[#0066FF] bg-[#DCE8FF]/30'
+                            : 'border-slate-200/70 bg-[#F4F5F7] hover:border-slate-300'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-[#0066FF]">
+                              <Icon className="w-5 h-5" />
+                            </div>
+                            {pkg.popular && (
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#0066FF] text-white text-[10px] font-bold">
+                                Recommended
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-lg font-extrabold font-headline">{pkg.title}</h3>
+                          <div className="text-3xl font-extrabold font-headline text-[#111315] my-3 tabular-nums">
+                            {pkg.price}
+                          </div>
+                          <ul className="space-y-2 text-xs text-slate-600">
+                            {pkg.tests.map((t) => (
+                              <li key={t} className="flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0D7377] shrink-0" />
+                                <span>{t}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                      )}
-                      <div className="mb-4">{pkg.icon}</div>
-                      <h3 className="text-xl font-bold font-headline mb-1 text-slate-800">{pkg.title}</h3>
-                      <div className="text-3xl font-extrabold text-slate-800 mb-6">{pkg.price}</div>
-                      
-                      <ul className="space-y-3">
-                        {pkg.tests.map((test, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-sm text-slate-600 font-medium">
-                            <span className={`text-${pkg.color}-500 mt-0.5`}><FiCheckCircle /></span> {test}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
-                
-                <div className="mt-12 flex justify-end">
-                  <button 
+                <div className="mt-8 flex justify-end">
+                  <button
+                    type="button"
                     disabled={!selectedPackage}
-                    onClick={handleNext}
-                    className="bg-slate-900 text-white px-10 py-4 rounded-xl font-bold hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    onClick={() => setStep(2)}
+                    className="px-7 py-3 rounded-full bg-[#111315] hover:bg-[#0066FF] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
                   >
-                    Continue <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                    <span>Continue</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </motion.div>
             )}
 
-            {/* STEP 2: Date & Time */}
             {step === 2 && (
-              <motion.div 
-                key="step2"
-                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="max-w-2xl mx-auto"
-              >
-                <h2 className="text-2xl font-bold mb-8 text-center">Schedule Facility Visit</h2>
-                
-                <div className="space-y-8">
-                  <div className="bg-blue-50/50 p-6 rounded-2xl border border-blue-100 flex gap-4">
-                    <FiThermometer className="text-3xl text-blue-500 shrink-0" />
-                    <div>
-                      <h4 className="font-bold text-blue-900">Pre-test Instructions</h4>
-                      <p className="text-sm text-blue-800 mt-1">Please ensure you are fasting for at least 8-10 hours prior to your selected time slot for accurate lipid and glucose readings.</p>
-                    </div>
+              <motion.div key="s2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-xl mx-auto space-y-5">
+                <h2 className="text-2xl font-extrabold font-headline text-center">Schedule Facility Visit</h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-[#0066FF]" /> Date
+                    </label>
+                    <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="input-field" />
                   </div>
-
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-3">
-                      <label className="text-sm font-bold text-slate-500 uppercase tracking-wider">Date</label>
-                      <div className="relative">
-                        <FiCalendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input 
-                          type="date" 
-                          value={selectedDate}
-                          onChange={(e) => setSelectedDate(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 pl-12 pr-4 py-4 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <label className="text-sm font-bold text-slate-500 uppercase tracking-wider">Time Slot</label>
-                      <div className="relative">
-                        <FiClock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <select 
-                          value={selectedTime}
-                          onChange={(e) => setSelectedTime(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 pl-12 pr-4 py-4 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium appearance-none"
-                        >
-                          <option value="">Select slot</option>
-                          <option value="07:00 AM">07:00 AM</option>
-                          <option value="08:00 AM">08:00 AM</option>
-                          <option value="09:00 AM">09:00 AM</option>
-                          <option value="10:00 AM">10:00 AM</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                     <label className="text-sm font-bold text-slate-500 uppercase tracking-wider">Brief Medical History (Optional)</label>
-                     <textarea 
-                       rows="4"
-                       value={patientHistory}
-                       onChange={(e) => setPatientHistory(e.target.value)}
-                       placeholder="Any existing conditions, recent surgeries, or specific concerns our doctors should focus on..."
-                       className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
-                     ></textarea>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-[#0066FF]" /> Time Slot
+                    </label>
+                    <select value={selectedTime} onChange={(e) => setSelectedTime(e.target.value)} className="input-field">
+                      <option value="">Select slot</option>
+                      <option value="07:00 AM">07:00 AM</option>
+                      <option value="08:00 AM">08:00 AM</option>
+                      <option value="09:00 AM">09:00 AM</option>
+                      <option value="10:00 AM">10:00 AM</option>
+                    </select>
                   </div>
                 </div>
-
-                <div className="mt-12 flex justify-between">
-                  <button onClick={handleBack} className="text-slate-500 font-bold px-6 py-4 hover:bg-slate-50 rounded-xl transition">Back</button>
-                  <button 
-                    disabled={!selectedDate || !selectedTime}
-                    onClick={handleNext}
-                    className="bg-slate-900 text-white px-10 py-4 rounded-xl font-bold hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    Review Details
-                  </button>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Medical History (Optional)</label>
+                  <textarea rows="3" value={patientHistory} onChange={(e) => setPatientHistory(e.target.value)} className="input-field resize-none" />
+                </div>
+                <div className="flex justify-between pt-2">
+                  <button type="button" onClick={() => setStep(1)} className="btn-secondary text-xs">Back</button>
+                  <button type="button" disabled={!selectedDate || !selectedTime} onClick={() => setStep(3)} className="btn-primary text-xs">Review Details</button>
                 </div>
               </motion.div>
             )}
 
-            {/* STEP 3: Review */}
             {step === 3 && (
-              <motion.div 
-                key="step3"
-                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="max-w-2xl mx-auto"
-              >
-                <div className="text-center mb-8">
-                  <FiFileText className="text-5xl text-emerald-500 mx-auto mb-4" />
-                  <h2 className="text-2xl font-bold">Review Your Check-up Details</h2>
+              <motion.div key="s3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-lg mx-auto space-y-6">
+                <div className="text-center">
+                  <FileText className="w-10 h-10 text-[#0066FF] mx-auto mb-2" />
+                  <h2 className="text-2xl font-extrabold font-headline">Confirm Diagnostic Package</h2>
                 </div>
-
-                <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 space-y-4 mb-8">
-                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-                    <span className="text-slate-500 font-medium">Selected Package</span>
-                    <span className="font-bold text-slate-800 text-lg">{selectedPackage?.title}</span>
+                <div className="rounded-2xl bg-[#F4F5F7] p-5 space-y-3 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Package</span>
+                    <span className="font-bold text-[#111315]">{selectedPackage?.title}</span>
                   </div>
-                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-                    <span className="text-slate-500 font-medium">Schedule</span>
-                    <span className="font-bold text-slate-800">{selectedDate} at {selectedTime}</span>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Schedule</span>
+                    <span className="font-bold text-[#111315]">{selectedDate} • {selectedTime}</span>
                   </div>
-                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-                     <span className="text-slate-500 font-medium">Total Cost</span>
-                     <span className="font-extrabold text-2xl text-emerald-600">{selectedPackage?.price}</span>
+                  <div className="flex justify-between pt-2 border-t border-slate-200">
+                    <span className="text-slate-500">Total</span>
+                    <span className="text-lg font-extrabold text-[#0066FF]">{selectedPackage?.price}</span>
                   </div>
                 </div>
-
-                <div className="flex justify-between mt-12">
-                  <button onClick={handleBack} className="text-slate-500 font-bold px-6 py-4 hover:bg-slate-50 rounded-xl transition">Back</button>
-                  <button 
-                    onClick={handleConfirm}
-                    className="bg-emerald-500 text-white px-10 py-4 rounded-xl font-bold hover:bg-emerald-600 shadow-xl shadow-emerald-500/20"
-                  >
-                    Confirm Booking
-                  </button>
+                <div className="flex justify-between">
+                  <button type="button" onClick={() => setStep(2)} className="btn-secondary text-xs">Back</button>
+                  <button type="button" onClick={handleConfirm} className="btn-primary text-xs">Confirm &amp; Pay</button>
                 </div>
               </motion.div>
             )}
 
-            {/* STEP 4: Success */}
             {step === 4 && (
-              <motion.div 
-                key="step4"
-                initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                className="text-center py-12 max-w-lg mx-auto"
-              >
-                <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <FiCheckCircle className="text-5xl text-emerald-500" />
-                </div>
-                <h2 className="text-3xl font-extrabold font-headline mb-4">You're All Set!</h2>
-                <p className="text-slate-500 text-lg mb-8 leading-relaxed">
-                  Your <span className="font-bold text-slate-700">{selectedPackage?.title}</span> has been confirmed for 
-                  <span className="font-bold text-slate-700"> {selectedDate}</span> at <span className="font-bold text-slate-700">{selectedTime}</span>. 
-                  Instructions and address have been sent to your registered email.
+              <motion.div key="s4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-8 space-y-4">
+                <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto" />
+                <h2 className="text-2xl font-extrabold font-headline">Check-up Confirmed</h2>
+                <p className="text-xs text-slate-500">
+                  {selectedPackage?.title} scheduled for {selectedDate} at {selectedTime}.
                 </p>
-                
-                <button 
-                  onClick={() => navigate('/patient-portal')}
-                  className="bg-slate-900 text-white px-8 py-4 rounded-xl font-bold hover:bg-slate-800 transition shadow-lg"
-                >
-                  Go to Patient Portal
+                <button type="button" onClick={() => navigate('/patient-portal')} className="btn-primary text-xs">
+                  Open BioSync Portal
                 </button>
               </motion.div>
             )}
-
           </AnimatePresence>
         </div>
       </div>

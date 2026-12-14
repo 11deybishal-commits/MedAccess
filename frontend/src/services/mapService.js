@@ -1,22 +1,5 @@
-import { Loader } from '@googlemaps/js-api-loader';
-
-let googleMapsApis = null;
-
-export const initGoogleMaps = async () => {
-  if (googleMapsApis) return googleMapsApis;
-
-  const loader = new Loader({
-    apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'YOUR_GOOGLE_MAPS_API_KEY',
-    version: 'weekly',
-    libraries: ['places', 'geometry'],
-  });
-
-  googleMapsApis = await loader.load();
-  return googleMapsApis;
-};
-
 export const calculateDistance = (lat1, lng1, lat2, lng2) => {
-  const R = 6371; // Earth's radius in km
+  const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLng = ((lng2 - lng1) * Math.PI) / 180;
   const a =
@@ -29,11 +12,17 @@ export const calculateDistance = (lat1, lng1, lat2, lng2) => {
   return R * c;
 };
 
-export const getDirectionsUrl = (lat, lng, name) => {
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&destination_place_id=${name}`;
+export const getDirectionsUrl = (lat, lng) => {
+  return `https://www.openstreetmap.org/directions?to=${lat}%2C${lng}`;
 };
 
-export const openGoogleMapsDirections = (lat, lng, dest) => {
+export const openGoogleMapsDirections = (lat, lng) => {
+  // Opens free OpenStreetMap directions (or Google Maps link without requiring any API key)
+  const url = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=%3B${lat}%2C${lng}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
+
+export const openExternalNav = (lat, lng) => {
   const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-  window.open(url, '_blank');
+  window.open(url, '_blank', 'noopener,noreferrer');
 };

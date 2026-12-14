@@ -35,7 +35,7 @@ const AdminPatients = () => {
       setLoading(true);
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/admin/patients`,
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/patients`,
         {
           headers: { 'Authorization': `Bearer ${token}` },
         }
@@ -210,19 +210,19 @@ const AdminPatients = () => {
           animate={{ opacity: 1, y: 0 }}
           className="grid md:grid-cols-4 gap-4 mb-8"
         >
-          <div className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg p-4 text-white">
+          <div className="bg-white rounded-[24px] border border-slate-200/70 p-5 text-[#111315] shadow-sm">
             <p className="text-sm opacity-90">Total Patients</p>
             <p className="text-3xl font-bold">{patients.length}</p>
           </div>
-          <div className="bg-gradient-to-br from-red-600 to-red-800 rounded-lg p-4 text-white">
+          <div className="bg-white rounded-[24px] border border-slate-200/70 p-5 text-[#111315] shadow-sm">
             <p className="text-sm opacity-90">Blood Group O+</p>
             <p className="text-3xl font-bold">{patients.filter((p) => p.bloodGroup === 'O+').length}</p>
           </div>
-          <div className="bg-gradient-to-br from-green-600 to-green-800 rounded-lg p-4 text-white">
+          <div className="bg-white rounded-[24px] border border-slate-200/70 p-5 text-[#111315] shadow-sm">
             <p className="text-sm opacity-90">Blood Group A+</p>
             <p className="text-3xl font-bold">{patients.filter((p) => p.bloodGroup === 'A+').length}</p>
           </div>
-          <div className="bg-gradient-to-br from-purple-600 to-purple-800 rounded-lg p-4 text-white">
+          <div className="bg-[#0A0B0D] rounded-[24px] border border-white/10 p-5 text-white shadow-sm">
             <p className="text-sm opacity-90">New This Month</p>
             <p className="text-3xl font-bold">
               {patients.filter((p) => new Date(p.createdAt).getMonth() === new Date().getMonth()).length}

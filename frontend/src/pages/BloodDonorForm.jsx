@@ -1,7 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { FiUser, FiDroplet, FiMapPin, FiPhone, FiCalendar, FiLoader } from 'react-icons/fi';
+import { Droplets, MapPin, Phone, Calendar, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { LocationContext } from '../context/LocationContext.jsx';
@@ -24,15 +23,8 @@ const BloodDonorForm = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    const val = type === 'checkbox' ? checked : value;
-    setFormData((prev) => ({ ...prev, [name]: val }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleEnableLocation = () => {
-    getLocation();
+    setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const validateForm = () => {
@@ -46,12 +38,10 @@ const BloodDonorForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validateForm();
-
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
-
     try {
       setLoading(true);
       await donorService.registerDonor({
@@ -59,171 +49,90 @@ const BloodDonorForm = () => {
         latitude: location.latitude,
         longitude: location.longitude,
       });
-
       toast.success('Successfully registered as blood donor!');
       navigate('/blood-donors');
     } catch (error) {
-      const message = error.response?.data?.message || 'Failed to register as donor';
-      toast.error(message);
-      console.error('Error registering donor:', error);
+      toast.error(error.response?.data?.message || 'Failed to register as donor');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50 py-8 px-4"
-    >
-      <div className="max-w-2xl mx-auto">
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="bg-white rounded-lg shadow-lg p-8"
-        >
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-2">Register as Blood Donor</h1>
-            <p className="text-gray-600">Help save lives by becoming a blood donor</p>
+    <div className="min-h-screen bg-[#F4F5F7] pt-24 pb-16 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-[32px] border border-slate-200/70 p-8 shadow-sm">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#EF233C]">Donor Registry</span>
+        <h1 className="text-3xl font-extrabold font-headline text-[#111315] mt-1 mb-6">
+          Register as Blood Donor
+        </h1>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Droplets className="w-3.5 h-3.5 text-[#EF233C]" /> Blood Group *
+            </label>
+            <select name="bloodGroup" value={formData.bloodGroup} onChange={handleChange} className="input-field">
+              <option value="">Select Blood Group</option>
+              {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+            {errors.bloodGroup && <p className="text-red-600 text-xs mt-1">{errors.bloodGroup}</p>}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Blood Group */}
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiDroplet className="text-red-600" /> Blood Group *
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0066FF]" /> City *
               </label>
-              <select
-                name="bloodGroup"
-                value={formData.bloodGroup}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              >
-                <option value="">Select Blood Group</option>
-                {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                ))}
-              </select>
-              {errors.bloodGroup && <p className="text-red-600 text-sm mt-1">{errors.bloodGroup}</p>}
+              <input type="text" name="city" value={formData.city} onChange={handleChange} placeholder="New Delhi" className="input-field" />
+              {errors.city && <p className="text-red-600 text-xs mt-1">{errors.city}</p>}
             </div>
 
-            {/* City */}
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiMapPin /> City *
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#0066FF]" /> Phone *
               </label>
-              <input
-                type="text"
-                name="city"
-                value={formData.city}
-                onChange={handleChange}
-                placeholder="New Delhi"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              {errors.city && <p className="text-red-600 text-sm mt-1">{errors.city}</p>}
+              <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="+91 98765 43210" className="input-field" />
+              {errors.phone && <p className="text-red-600 text-xs mt-1">{errors.phone}</p>}
             </div>
+          </div>
 
-            {/* Address */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2">Address</label>
-              <textarea
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="Your address"
-                rows="3"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Address</label>
+            <textarea name="address" value={formData.address} onChange={handleChange} rows="2" className="input-field resize-none" />
+          </div>
 
-            {/* Phone */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiPhone /> Phone *
-              </label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="+91 98765 43210"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              {errors.phone && <p className="text-red-600 text-sm mt-1">{errors.phone}</p>}
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-[#0066FF]" /> Last Donation Date
+            </label>
+            <input type="date" name="lastDonationDate" value={formData.lastDonationDate} onChange={handleChange} className="input-field" />
+          </div>
 
-            {/* Last Donation Date */}
-            <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
-                <FiCalendar /> Last Donation Date
-              </label>
-              <input
-                type="date"
-                name="lastDonationDate"
-                value={formData.lastDonationDate}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
+          <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" name="availability" checked={formData.availability} onChange={handleChange} className="rounded text-[#0066FF]" />
+            <span>I am currently available to donate blood</span>
+          </label>
 
-            {/* Availability */}
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                id="availability"
-                name="availability"
-                checked={formData.availability}
-                onChange={handleChange}
-                className="w-5 h-5"
-              />
-              <label htmlFor="availability" className="text-gray-700 font-semibold">
-                I am available to donate blood
-              </label>
-            </div>
+          <div className="rounded-2xl bg-[#F4F5F7] p-4 flex items-center justify-between text-xs">
+            <span className="text-slate-600">
+              {location.latitude ? `Location: ${location.latitude.toFixed(3)}, ${location.longitude.toFixed(3)}` : 'Share GPS location (optional)'}
+            </span>
+            {!location.latitude && (
+              <button type="button" onClick={getLocation} className="text-[#0066FF] font-semibold hover:underline">
+                Enable Location
+              </button>
+            )}
+          </div>
 
-            {/* Location Info */}
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700 mb-2">
-                Sharing your location helps other users find donors more easily (optional)
-              </p>
-              {location.latitude && location.longitude ? (
-                <p className="text-sm text-green-600 font-semibold">
-                  ✓ Location enabled: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleEnableLocation}
-                  className="text-blue-600 underline hover:text-blue-800 text-sm"
-                >
-                  Enable location
-                </button>
-              )}
-            </div>
-
-            {/* Submit Button */}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={loading}
-              className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-colors disabled:bg-gray-400 flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <FiLoader className="animate-spin" /> Registering...
-                </>
-              ) : (
-                'Register as Donor'
-              )}
-            </motion.button>
-          </form>
-        </motion.div>
+          <button type="submit" disabled={loading} className="w-full py-3 rounded-full bg-[#EF233C] hover:bg-red-700 text-white text-sm font-semibold flex items-center justify-center gap-2">
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{loading ? 'Registering...' : 'Register as Donor'}</span>
+          </button>
+        </form>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

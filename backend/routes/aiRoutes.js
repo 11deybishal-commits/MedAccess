@@ -1,12 +1,20 @@
 import express from 'express';
 import multer from 'multer';
 import path from 'path';
-import { diagnoseSymptoms, analyzeReportFile, chatWithAI } from '../controllers/aiController.js';
+import {
+  diagnoseSymptoms,
+  analyzeReportFile,
+  chatWithAI,
+  getAiStatus,
+  getClinicalSymptoms,
+  getMedicalFieldInfo,
+  getBenchmarks,
+  computeRiskScore,
+} from '../controllers/aiController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, 'uploads/');
@@ -31,7 +39,11 @@ const upload = multer({
   },
 });
 
-// Routes
+router.get('/status', getAiStatus);
+router.get('/benchmarks', getBenchmarks);
+router.get('/symptoms', getClinicalSymptoms);
+router.post('/risk-score', computeRiskScore);
+router.post('/medical-info', getMedicalFieldInfo);
 router.post('/diagnose', protect, diagnoseSymptoms);
 router.post('/analyze-report', protect, upload.single('file'), analyzeReportFile);
 router.post('/chat', chatWithAI);

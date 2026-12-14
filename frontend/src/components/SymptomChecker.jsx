@@ -1,225 +1,328 @@
-import React, { useState, useContext } from 'react';
-import axios from 'axios';
+import React, { useState, useEffect, useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaPlus, FaTimes, FaSearch, FaStethoscope, FaLock } from 'react-icons/fa';
+import {
+  Plus,
+  X,
+  Search,
+  Stethoscope,
+  Lock,
+  ArrowUpRight,
+  Sparkles,
+  AlertTriangle,
+} from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
+import { ClinicalStateContext } from '../context/ClinicalStateContext';
 import { useNavigate } from 'react-router-dom';
+import { aiService } from '../services/api';
+
+const QUICK_SYMPTOMS = [
+  'high_fever',
+  'dry_cough',
+  'shortness_of_breath',
+  'chest_pain',
+  'severe_headache',
+  'tingling_in_hands_feet',
+  'dizziness',
+  'nausea',
+  'fatigue',
+  'joint_pain',
+  'flank_pain',
+  'heartburn',
+];
 
 const SymptomChecker = () => {
-    const { isAuthenticated, token } = useContext(AuthContext);
-    const navigate = useNavigate();
-    const [symptoms, setSymptoms] = useState([]);
-    const [inputValue, setInputValue] = useState('');
-    const [results, setResults] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+  const { isAuthenticated } = useContext(AuthContext);
+  const { updateVitals, setLastDiagnosis } = useContext(ClinicalStateContext);
+  const navigate = useNavigate();
+  const [symptoms, setSymptoms] = useState([]);
+  const [allSymptoms, setAllSymptoms] = useState([]);
+  const [inputValue, setInputValue] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-    const commonSymptoms = [
-        'fever', 'cough', 'fatigue', 'headache', 'nausea', 'vomiting', 
-        'diarrhea', 'chest_pain', 'shortness_of_breath', 'dizziness',
-        'muscle_pain', 'joint_pain', 'skin_rash', 'sore_throat',
-        'runny_nose', 'sneezing', 'chills', 'sweating', 'abdominal_pain',
-        'back_pain', 'stiff_neck', 'loss_of_appetite', 'weight_loss'
-    ];
+  useEffect(() => {
+    aiService
+      .getSymptoms()
+      .then((res) => setAllSymptoms(res.data?.data?.symptoms || []))
+      .catch(() => {});
+  }, []);
 
-    const addSymptom = (symptom) => {
-        const normalized = symptom.toLowerCase().trim().replace(/ /g, '_');
-        if (normalized && !symptoms.includes(normalized)) {
-            setSymptoms([...symptoms, normalized]);
-            setInputValue('');
-        }
-    };
+  const addSymptom = (symptom) => {
+    const normalized = symptom.toLowerCase().trim().replace(/ /g, '_');
+    if (normalized && !symptoms.includes(normalized)) {
+      setSymptoms((prev) => [...prev, normalized]);
+      setInputValue('');
+    }
+  };
 
-    const removeSymptom = (symptom) => {
-        setSymptoms(symptoms.filter(s => s !== symptom));
-    };
+  const removeSymptom = (symptom) => {
+    setSymptoms((prev) => prev.filter((s) => s !== symptom));
+  };
 
-    const handleDiagnose = async () => {
-        if (symptoms.length === 0) return;
-        
-        if (!isAuthenticated) {
-            setError("You must be logged in to use the AI Symptom Checker.");
-            return;
-        }
+  const filteredAutocomplete = inputValue.trim()
+    ? allSymptoms
+        .filter(
+          (s) =>
+            s.includes(inputValue.trim().toLowerCase().replace(/ /g, '_')) &&
+            !symptoms.includes(s)
+        )
+        .slice(0, 8)
+    : [];
 
-        setLoading(true);
-        setError(null);
-        try {
-            const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/api$/, '') || 'http://localhost:5000';
-            const response = await axios.post(`${baseUrl}/api/ai/diagnose`, 
-                { symptoms },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            setResults(response.data.data);
-        } catch (err) {
-            console.error(err);
-            setError(err.response?.data?.message || "Failed to connect to AI service.");
-        } finally {
-            setLoading(false);
-        }
-    };
+  const handleDiagnose = async () => {
+    if (symptoms.length === 0) return;
+    if (!isAuthenticated) {
+      setError('Please sign in to save and run ML clinical diagnostics.');
+      return;
+    }
 
-    return (
-        <div className="space-y-6">
-            <div>
-                <h3 className="text-xl font-semibold text-gray-800 mb-2">Check Your Symptoms</h3>
-                <p className="text-gray-500 mb-4">Add the symptoms you are currently experiencing for a preliminary AI assessment.</p>
-                
-                {/* Input Area */}
-                <div className="flex space-x-2">
-                    <div className="relative flex-grow">
-                        <input
-                            type="text"
-                            value={inputValue}
-                            onChange={(e) => setInputValue(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && addSymptom(inputValue)}
-                            placeholder="Type a symptom (e.g., cough, fever)"
-                            className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                        />
-                        <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                    </div>
-                    <button 
-                        onClick={() => addSymptom(inputValue)}
-                        className="p-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-200"
-                    >
-                        <FaPlus />
-                    </button>
-                </div>
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await aiService.diagnose(symptoms);
+      setResults(response.data.data);
+      setLastDiagnosis?.(response.data.data);
+      updateVitals?.({ active_symptoms: symptoms.length });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Unable to reach AI prediction service. Ensure backend (5000) and ai-service (8000) are running.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                {/* Suggestions */}
-                <div className="mt-3 flex flex-wrap gap-2">
-                    {commonSymptoms.filter(s => !symptoms.includes(s)).slice(0, 6).map(s => (
-                        <button
-                            key={s}
-                            onClick={() => addSymptom(s)}
-                            className="text-xs font-medium px-3 py-1.5 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-100 transition-colors"
-                        >
-                            + {s.replace(/_/g, ' ')}
-                        </button>
-                    ))}
-                </div>
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-xl font-extrabold font-headline text-[#111315]">
+          Multi-Symptom Disease Prediction
+        </h3>
+        <p className="text-xs text-[#5A6270] mt-1">
+          Enter clinical symptoms below to run our calibrated Random Forest + ExtraTrees + Logistic ensemble model.
+        </p>
+
+        {/* Search & Add Input */}
+        <div className="mt-4 relative">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSymptom(inputValue);
+                  }
+                }}
+                placeholder="Type symptom (e.g., tingling_in_hands_feet, chest_pain, high_fever)"
+                className="w-full pl-11 pr-4 py-3 rounded-full bg-[#F4F5F7] border border-slate-200 text-sm focus:outline-none focus:border-[#0066FF] focus:bg-white"
+              />
             </div>
+            <button
+              type="button"
+              onClick={() => addSymptom(inputValue)}
+              className="px-5 py-3 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white text-xs font-semibold flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add</span>
+            </button>
+          </div>
 
-            {/* Selected Symptoms */}
-            {symptoms.length > 0 && (
-                <div className="py-4 border-y border-gray-100">
-                    <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Your Symptoms</h4>
-                    <div className="flex flex-wrap gap-2">
-                        <AnimatePresence>
-                            {symptoms.map(s => (
-                                <motion.span
-                                    key={s}
-                                    initial={{ scale: 0.8, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    exit={{ scale: 0.8, opacity: 0 }}
-                                    className="inline-flex items-center px-4 py-2 rounded-lg bg-gray-100 text-gray-700 border border-gray-200 font-medium"
-                                >
-                                    {s.replace(/_/g, ' ')}
-                                    <button 
-                                        onClick={() => removeSymptom(s)}
-                                        className="ml-2 text-gray-400 hover:text-red-500 transition-colors"
-                                    >
-                                        <FaTimes />
-                                    </button>
-                                </motion.span>
-                            ))}
-                        </AnimatePresence>
-                    </div>
-                </div>
-            )}
-
-            {/* Error Message */}
-            {error && (
-                <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 font-medium">
-                    {error}
-                </div>
-            )}
-
-            {/* Diagnose Button / Login Prompt */}
-            {!isAuthenticated ? (
-                <div className="p-6 bg-blue-50 border border-blue-100 rounded-2xl text-center">
-                    <FaLock className="mx-auto text-blue-400 text-3xl mb-3" />
-                    <h4 className="text-blue-900 font-bold mb-1">Login Required</h4>
-                    <p className="text-blue-700 text-sm mb-4">Please sign in to access our AI diagnostic tools and get personalized health insights.</p>
-                    <button
-                        onClick={() => navigate('/login')}
-                        className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition"
-                    >
-                        Sign In Now
-                    </button>
-                </div>
-            ) : (
+          {filteredAutocomplete.length > 0 && (
+            <div className="absolute left-0 right-20 mt-2 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 z-20 flex flex-wrap gap-1.5">
+              {filteredAutocomplete.map((s) => (
                 <button
-                    onClick={handleDiagnose}
-                    disabled={loading || symptoms.length === 0}
-                    className={`w-full py-4 rounded-xl flex items-center justify-center space-x-2 font-bold transition-all shadow-xl ${
-                        loading || symptoms.length === 0
-                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200'
-                    }`}
+                  key={s}
+                  type="button"
+                  onClick={() => addSymptom(s)}
+                  className="px-3 py-1.5 rounded-full bg-[#F4F5F7] hover:bg-[#0066FF] hover:text-white text-xs font-medium transition-colors"
                 >
-                    {loading ? (
-                        <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                        <>
-                            <FaStethoscope />
-                            <span>Diagnose Possible Conditions</span>
-                        </>
-                    )}
+                  + {s.replace(/_/g, ' ')}
                 </button>
-            )}
-
-            {/* Results Display */}
-            {results && (
-                <motion.div
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    className="mt-8 pt-8 border-t border-gray-100"
-                >
-                    <h3 className="text-xl font-bold text-gray-900 mb-6">Diagnosis Results</h3>
-                    
-                    <div className="space-y-4">
-                        {results.predictions && results.predictions.map((res, idx) => (
-                            <div 
-                                key={idx} 
-                                className={`p-6 rounded-2xl border-2 transition-all ${
-                                    idx === 0 ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-50' : 'bg-white border-gray-100 hover:border-blue-100'
-                                }`}
-                            >
-                                <div className="flex justify-between items-center mb-4">
-                                    <h4 className="text-lg font-bold text-gray-800">{res.disease}</h4>
-                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                                        idx === 0 ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'
-                                    }`}>
-                                        {res.probability}% Probability
-                                    </span>
-                                </div>
-                                <div className="w-full bg-gray-200 rounded-full h-2.5 mb-2 overflow-hidden">
-                                    <motion.div 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${res.probability}%` }}
-                                        transition={{ duration: 1, ease: "easeOut" }}
-                                        className={`h-full rounded-full ${idx === 0 ? 'bg-blue-600' : 'bg-gray-400'}`}
-                                    ></motion.div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-8 p-6 bg-amber-50 rounded-2xl border border-amber-100">
-                        <h4 className="text-amber-800 font-bold mb-2">AI Guidance</h4>
-                        <p className="text-sm text-amber-900 leading-relaxed mb-4">
-                            Based on your inputs, the model suggests {results.primary_prediction} as the most likely condition. 
-                            If you experience worsening symptoms like high fever or breathing difficulty, seek urgent care.
-                        </p>
-                        <p className="text-xs text-amber-700 italic border-t border-amber-200 pt-3 mt-3">
-                            {results.disclaimer}
-                        </p>
-                    </div>
-                </motion.div>
-            )}
+              ))}
+            </div>
+          )}
         </div>
-    );
+
+        {/* Quick Symptom Chips */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {QUICK_SYMPTOMS.filter((s) => !symptoms.includes(s)).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => addSymptom(s)}
+              className="px-3 py-1.5 rounded-full bg-[#F4F5F7] hover:bg-[#DCE8FF] text-slate-700 hover:text-[#0F2958] text-xs font-semibold transition-colors"
+            >
+              + {s.replace(/_/g, ' ')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Symptoms */}
+      {symptoms.length > 0 && (
+        <div className="py-4 border-y border-slate-200/70">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3">
+            Active Symptoms ({symptoms.length})
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <AnimatePresence>
+              {symptoms.map((s) => (
+                <motion.span
+                  key={s}
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111315] text-white text-xs font-semibold"
+                >
+                  <span>{s.replace(/_/g, ' ')}</span>
+                  <button type="button" onClick={() => removeSymptom(s)} className="text-slate-400 hover:text-red-400">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!isAuthenticated ? (
+        <div className="p-6 rounded-[24px] bg-[#F4F5F7] border border-slate-200/70 text-center space-y-3">
+          <Lock className="w-7 h-7 text-[#0066FF] mx-auto" />
+          <div className="text-sm font-bold text-[#111315]">Sign In to Run Clinical Prediction</div>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Your symptom history and prediction results are stored securely under your patient account.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="px-6 py-2.5 rounded-full bg-[#111315] hover:bg-[#0066FF] text-white text-xs font-semibold"
+          >
+            Sign In Now
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleDiagnose}
+          disabled={loading || symptoms.length === 0}
+          className="w-full py-3.5 rounded-full bg-[#0066FF] hover:bg-[#0052CC] disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-[#0066FF]/20 transition-all"
+        >
+          <Stethoscope className="w-4 h-4" />
+          <span>{loading ? 'Running Ensemble Prediction...' : 'Predict Possible Conditions'}</span>
+        </button>
+      )}
+
+      {/* Prediction Results */}
+      {results && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-4 border-t border-slate-200/70">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-extrabold font-headline text-[#111315]">
+              Differential Prediction Results
+            </h3>
+            {results.matched_symptoms?.length > 0 && (
+              <span className="text-[11px] font-semibold text-slate-500">
+                Matched: {results.matched_symptoms.map((s) => s.replace(/_/g, ' ')).join(', ')}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {results.predictions?.map((res, idx) => (
+              <div
+                key={res.disease}
+                className={`rounded-[24px] p-5 border transition-all ${
+                  idx === 0
+                    ? 'bg-[#0A0B0D] text-white border-white/10 shadow-xl'
+                    : 'bg-[#F4F5F7] text-[#111315] border-slate-200/70'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                  <div>
+                    <h4 className="text-base font-extrabold font-headline">{res.disease}</h4>
+                    <div className={`text-[11px] mt-0.5 ${idx === 0 ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {res.specialist} • Urgency: {res.urgency}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold tabular-nums ${
+                      idx === 0 ? 'bg-[#0066FF] text-white' : 'bg-white text-[#111315]'
+                    }`}
+                  >
+                    {res.probability}%
+                  </span>
+                </div>
+
+                <div className={`w-full h-2 rounded-full overflow-hidden mb-3 ${idx === 0 ? 'bg-white/10' : 'bg-slate-200'}`}>
+                  <div
+                    className="h-full rounded-full bg-[#0066FF]"
+                    style={{ width: `${Math.min(100, Math.max(4, res.probability))}%` }}
+                  />
+                </div>
+
+                {res.summary && (
+                  <p className={`text-xs leading-relaxed mb-3 ${idx === 0 ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {res.summary}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(res.structures || []).slice(0, 3).map((st) => (
+                      <span
+                        key={st}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                          idx === 0 ? 'bg-white/10 text-blue-200' : 'bg-white text-slate-700'
+                        }`}
+                      >
+                        {st}
+                      </span>
+                    ))}
+                  </div>
+                  {res.organ_system && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/interactive-anatomy?system=${res.organ_system}`)}
+                      className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                        idx === 0 ? 'text-[#38BDF8]' : 'text-[#0066FF]'
+                      } hover:underline`}
+                    >
+                      <span>Inspect in 3D</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {results.gemini_synthesis && (
+            <div className="rounded-[24px] bg-[#DCE8FF]/45 border border-[#0066FF]/20 p-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F2958] mb-2">
+                <Sparkles className="w-4 h-4 text-[#0066FF]" />
+                Gemini Clinical Triage Synthesis
+              </div>
+              <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+                {results.gemini_synthesis}
+              </p>
+            </div>
+          )}
+        </motion.div>
+      )}
+    </div>
+  );
 };
 
 export default SymptomChecker;

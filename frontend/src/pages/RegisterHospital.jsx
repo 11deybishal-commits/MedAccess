@@ -1,30 +1,38 @@
-import React, { useContext, useState, useEffect, useRef } from 'react';
+import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  FiUser, FiMail, FiLock, FiPhone, FiMapPin, FiAlertCircle,
-  FiHeart, FiCheckCircle, FiChevronRight, FiChevronLeft, FiFile,
-  FiHome, FiGrid, FiActivity
-} from 'react-icons/fi';
-import { GiCaduceus } from 'react-icons/gi';
+  User,
+  Mail,
+  Lock,
+  Phone,
+  MapPin,
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  FileText,
+  Building2,
+  Grid,
+  Activity,
+  Plus,
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { authService } from '../services/authService.js';
-import * as THREE from 'three';
-import FOG from 'vanta/dist/vanta.fog.min.js';
 import axios from 'axios';
 
 const SPECIALTIES_LIST = [
   'Cardiology', 'Neurology', 'Orthopedics', 'Radiology', 'Oncology',
   'Pediatrics', 'Gynecology', 'Dermatology', 'Psychiatry', 'General Surgery',
   'Emergency Medicine', 'Ophthalmology', 'ENT', 'Urology', 'Nephrology',
-  'Pulmonology', 'Gastroenterology', 'Endocrinology', 'Rheumatology', 'Geriatrics'
+  'Pulmonology', 'Gastroenterology', 'Endocrinology', 'Rheumatology', 'Geriatrics',
 ];
 
 const STEPS = [
-  { id: 1, label: 'Admin Info', icon: FiUser },
-  { id: 2, label: 'Hospital Details', icon: FiHome },
-  { id: 3, label: 'Services & Capacity', icon: FiGrid },
+  { id: 1, label: 'Admin Info', icon: User },
+  { id: 2, label: 'Hospital Details', icon: Building2 },
+  { id: 3, label: 'Capacity', icon: Grid },
 ];
 
 const RegisterHospital = () => {
@@ -33,17 +41,13 @@ const RegisterHospital = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [vantaEffect, setVantaEffect] = useState(null);
-  const vantaRef = useRef(null);
 
   const [formData, setFormData] = useState({
-    // Step 1
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
     phone: '',
-    // Step 2
     hospitalName: '',
     hospitalAddress: '',
     hospitalPhone: '',
@@ -51,47 +55,22 @@ const RegisterHospital = () => {
     hospitalLat: '',
     hospitalLng: '',
     hospitalDescription: '',
-    // Step 3
     hospitalSpecialties: [],
     totalBeds: '',
     availableBeds: '',
   });
 
-  useEffect(() => {
-    if (!vantaEffect && vantaRef.current) {
-      setVantaEffect(
-        FOG({
-          el: vantaRef.current,
-          THREE,
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          minHeight: 200,
-          minWidth: 200,
-          highlightColor: 0x0ea5e9,
-          midtoneColor: 0x2563eb,
-          lowlightColor: 0x1e3a8a,
-          baseColor: 0x050e1a,
-          blurFactor: 0.55,
-          speed: 1.2,
-          zoom: 1.3,
-        })
-      );
-    }
-    return () => { if (vantaEffect) vantaEffect.destroy(); };
-  }, [vantaEffect]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const toggleSpecialty = (spec) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       hospitalSpecialties: prev.hospitalSpecialties.includes(spec)
-        ? prev.hospitalSpecialties.filter(s => s !== spec)
+        ? prev.hospitalSpecialties.filter((s) => s !== spec)
         : [...prev.hospitalSpecialties, spec],
     }));
   };
@@ -119,37 +98,33 @@ const RegisterHospital = () => {
   };
 
   const handleNext = () => {
-    if (validateStep()) setCurrentStep(prev => Math.min(prev + 1, 3));
+    if (validateStep()) setCurrentStep((prev) => Math.min(prev + 1, 3));
   };
 
-  const handleBack = () => setCurrentStep(prev => Math.max(prev - 1, 1));
+  const handleBack = () => setCurrentStep((prev) => Math.max(prev - 1, 1));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateStep()) return;
     try {
       setLoading(true);
-      // Initiate Razorpay checkout for a minimal registration fee
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
       const orderRes = await axios.post(`${apiUrl}/payment/create-order`, { amount: 99 });
-      
+
       const options = {
         key: orderRes.data.key,
         amount: orderRes.data.order.amount,
-        currency: "INR",
-        name: "MediAccess Network",
-        description: "Hospital Registration Fee",
+        currency: 'INR',
+        name: 'MedAccess M+ Network',
+        description: 'Hospital Registration Fee',
         order_id: orderRes.data.order.id,
         handler: async function (response) {
           try {
-            // Verify payment
             await axios.post(`${apiUrl}/payment/verify`, {
               razorpay_order_id: response.razorpay_order_id || orderRes.data.order.id,
               razorpay_payment_id: response.razorpay_payment_id || 'mock_pay_123',
-              razorpay_signature: response.razorpay_signature || 'mock_sign_123'
+              razorpay_signature: response.razorpay_signature || 'mock_sign_123',
             });
-
-            // Proceed with original registration
             const payload = {
               name: formData.name,
               email: formData.email,
@@ -167,253 +142,200 @@ const RegisterHospital = () => {
               hospitalLng: formData.hospitalLng ? Number(formData.hospitalLng) : null,
             };
             const regResponse = await authService.registerHospital(payload);
-            const { token, user } = regResponse.data;
-            login(user, token);
-            toast.success('🏥 Payment and Registration successful! Welcome aboard.');
+            login(regResponse.data.user, regResponse.data.token);
+            toast.success('Hospital registered successfully!');
             navigate('/hospital-admin');
-          } catch (err) {
-            toast.error('Registration failed after payment. Please contact support.');
+          } catch {
+            toast.error('Registration failed after payment.');
             setLoading(false);
           }
         },
-        prefill: {
-          name: formData.name,
-          email: formData.email,
-          contact: formData.phone
-        },
-        theme: {
-          color: "#3399cc"
-        }
+        prefill: { name: formData.name, email: formData.email, contact: formData.phone },
+        theme: { color: '#0066FF' },
       };
-      
+
       const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', function (response){
-        toast.error('Payment failed! Registration not completed.');
+      rzp.on('payment.failed', () => {
+        toast.error('Payment failed!');
         setLoading(false);
       });
       rzp.open();
     } catch (error) {
-      const message = error.response?.data?.message || 'Failed to initialize payment. Please try again.';
-      toast.error(message);
+      toast.error(error.response?.data?.message || 'Failed to initialize payment.');
       setLoading(false);
     }
   };
 
-  const InputField = ({ label, name, type = 'text', placeholder, icon: Icon, error }) => (
-    <div>
-      <label className="block text-white/80 text-xs font-bold mb-1.5 uppercase tracking-wider">{label}</label>
-      <div className="relative group">
-        {Icon && <Icon className="absolute left-4 top-1/2 -translate-y-1/2 text-sky-300/70 group-focus-within:text-sky-400 transition-colors text-sm" />}
-        <input
-          type={type}
-          name={name}
-          value={formData[name]}
-          onChange={handleChange}
-          placeholder={placeholder}
-          className={`w-full ${Icon ? 'pl-11' : 'pl-4'} pr-4 py-3 bg-white/5 border ${error ? 'border-red-400/60' : 'border-white/10'} text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:bg-white/10 transition-all placeholder-white/25 text-sm`}
-        />
-      </div>
-      {error && (
-        <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-1.5 text-red-400 text-xs mt-1.5">
-          <FiAlertCircle className="flex-shrink-0" /> {error}
-        </motion.div>
-      )}
-    </div>
-  );
-
   return (
-    <div ref={vantaRef} className="min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden relative">
-      {/* Overlay gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#000d1a]/30 to-[#000d1a]/70 pointer-events-none z-0" />
-
-      <motion.div
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, ease: 'easeOut' }}
-        className="w-full max-w-2xl relative z-10 my-8"
-      >
-        {/* Header */}
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="w-16 h-16 bg-gradient-to-tr from-blue-600 to-cyan-400 rounded-2xl flex items-center justify-center text-white text-3xl mx-auto mb-4 shadow-lg shadow-blue-500/40"
+    <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center p-4 md:p-8">
+      <div className="w-full max-w-2xl space-y-6">
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-2 text-sm font-extrabold font-headline text-[#111315] mb-3"
           >
-            <GiCaduceus />
-          </motion.div>
-          <h1 className="text-3xl font-extrabold text-white font-headline tracking-tight">Register Your Hospital</h1>
-          <p className="text-sky-200/70 font-medium mt-1.5 text-sm">Join the MediAccess healthcare network</p>
+            <span className="w-7 h-7 rounded-lg bg-[#0066FF] text-white flex items-center justify-center">
+              <Plus className="w-4 h-4 stroke-[3]" />
+            </span>
+            <span>MedAccess M+</span>
+          </button>
+          <h1 className="text-3xl font-extrabold font-headline text-[#111315]">Register Your Hospital</h1>
+          <p className="text-xs text-slate-500 mt-1">Join the clinical diagnostic &amp; emergency network</p>
         </div>
 
-        {/* Step Indicator */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          {STEPS.map((step, idx) => {
-            const Icon = step.icon;
-            const isActive = currentStep === step.id;
-            const isDone = currentStep > step.id;
+        <div className="flex items-center justify-center gap-2">
+          {STEPS.map((s) => {
+            const Icon = s.icon;
+            const active = currentStep === s.id;
+            const done = currentStep > s.id;
             return (
-              <React.Fragment key={step.id}>
-                <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                  isActive ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' :
-                  isDone ? 'bg-sky-500/20 text-sky-300' : 'bg-white/5 text-white/30'
-                }`}>
-                  {isDone ? <FiCheckCircle /> : <Icon />}
-                  <span className="hidden sm:inline">{step.label}</span>
-                </div>
-                {idx < STEPS.length - 1 && (
-                  <div className={`h-px flex-1 max-w-[40px] ${currentStep > step.id ? 'bg-sky-500' : 'bg-white/10'}`} />
-                )}
-              </React.Fragment>
+              <div
+                key={s.id}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold ${
+                  active ? 'bg-[#0066FF] text-white' : done ? 'bg-[#DCE8FF] text-[#0F2958]' : 'bg-white text-slate-400'
+                }`}
+              >
+                {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                <span>{s.label}</span>
+              </div>
             );
           })}
         </div>
 
-        {/* Form Card */}
-        <div className="bg-white/8 backdrop-blur-2xl border border-white/15 rounded-3xl shadow-[0_8px_48px_rgba(0,0,0,0.5)] p-8">
+        <div className="bg-white rounded-[32px] border border-slate-200/80 p-7 md:p-9 shadow-sm">
           <AnimatePresence mode="wait">
-            {/* ── STEP 1 ── */}
             {currentStep === 1 && (
-              <motion.div key="step1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-5">
-                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2"><FiUser className="text-sky-400" /> Administrator Information</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="Full Name" name="name" placeholder="Dr. John Smith" icon={FiUser} error={errors.name} />
-                  <InputField label="Email Address" name="email" type="email" placeholder="admin@hospital.com" icon={FiMail} error={errors.email} />
-                </div>
-                <InputField label="Phone Number" name="phone" type="tel" placeholder="+91 98765 43210" icon={FiPhone} error={errors.phone} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="Password" name="password" type="password" placeholder="Min. 6 characters" icon={FiLock} error={errors.password} />
-                  <InputField label="Confirm Password" name="confirmPassword" type="password" placeholder="Repeat password" icon={FiLock} error={errors.confirmPassword} />
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── STEP 2 ── */}
-            {currentStep === 2 && (
-              <motion.div key="step2" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-5">
-                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2"><FiHome className="text-sky-400" /> Hospital Details</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="Hospital Name" name="hospitalName" placeholder="City General Hospital" icon={FiHome} error={errors.hospitalName} />
-                  <InputField label="Registration Number" name="registrationNumber" placeholder="REG-2024-XXXX" icon={FiFile} error={errors.registrationNumber} />
-                </div>
-                <InputField label="Hospital Address" name="hospitalAddress" placeholder="123 Healthcare Ave, Medical District" icon={FiMapPin} error={errors.hospitalAddress} />
-                <InputField label="Hospital Phone" name="hospitalPhone" type="tel" placeholder="+91 XXXXX XXXXX" icon={FiPhone} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="Latitude (optional)" name="hospitalLat" placeholder="e.g. 28.6139" icon={FiMapPin} />
-                  <InputField label="Longitude (optional)" name="hospitalLng" placeholder="e.g. 77.2090" icon={FiMapPin} />
-                </div>
-                <div>
-                  <label className="block text-white/80 text-xs font-bold mb-1.5 uppercase tracking-wider">Description (optional)</label>
-                  <textarea
-                    name="hospitalDescription"
-                    value={formData.hospitalDescription}
-                    onChange={handleChange}
-                    rows={3}
-                    placeholder="Brief description of your hospital, facilities, and specializations..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:bg-white/10 transition-all placeholder-white/25 text-sm resize-none"
-                  />
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── STEP 3 ── */}
-            {currentStep === 3 && (
-              <motion.div key="step3" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-6">
-                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2"><FiGrid className="text-sky-400" /> Services & Capacity</h2>
-
-                <div>
-                  <label className="block text-white/80 text-xs font-bold mb-3 uppercase tracking-wider">Specialties Offered</label>
-                  {errors.hospitalSpecialties && (
-                    <div className="flex items-center gap-1.5 text-red-400 text-xs mb-2"><FiAlertCircle /> {errors.hospitalSpecialties}</div>
-                  )}
-                  <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto pr-1">
-                    {SPECIALTIES_LIST.map(spec => (
-                      <button
-                        key={spec}
-                        type="button"
-                        onClick={() => toggleSpecialty(spec)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
-                          formData.hospitalSpecialties.includes(spec)
-                            ? 'bg-sky-500 text-white border-sky-400 shadow-lg shadow-sky-500/20'
-                            : 'bg-white/5 text-white/60 border-white/10 hover:border-sky-400/40 hover:text-white/90'
-                        }`}
-                      >
-                        {spec}
-                      </button>
-                    ))}
+              <motion.div key="s1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+                <h2 className="text-lg font-extrabold font-headline">Administrator Details</h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                    <input name="name" value={formData.name} onChange={handleChange} placeholder="Dr. John Smith" className="input-field" />
+                    {errors.name && <p className="text-red-600 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.name}</p>}
                   </div>
-                  {formData.hospitalSpecialties.length > 0 && (
-                    <p className="text-sky-400 text-xs mt-2 font-medium">{formData.hospitalSpecialties.length} specialty/ies selected</p>
-                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+                    <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="admin@hospital.com" className="input-field" />
+                    {errors.email && <p className="text-red-600 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {errors.email}</p>}
+                  </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <InputField label="Total Beds" name="totalBeds" type="number" placeholder="e.g. 200" icon={FiActivity} error={errors.totalBeds} />
-                  <InputField label="Available Beds" name="availableBeds" type="number" placeholder="e.g. 80" icon={FiActivity} />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
+                  <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="+91 98765 43210" className="input-field" />
+                  {errors.phone && <p className="text-red-600 text-xs mt-1">{errors.phone}</p>}
                 </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <input type="password" name="password" value={formData.password} onChange={handleChange} className="input-field" />
+                    {errors.password && <p className="text-red-600 text-xs mt-1">{errors.password}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Confirm Password</label>
+                    <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} className="input-field" />
+                    {errors.confirmPassword && <p className="text-red-600 text-xs mt-1">{errors.confirmPassword}</p>}
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
-                <div className="p-4 bg-sky-500/10 border border-sky-400/20 rounded-xl">
-                  <h4 className="text-sky-300 font-bold text-sm mb-2 flex items-center gap-2"><FiCheckCircle /> Summary Preview</h4>
-                  <div className="text-white/70 text-xs space-y-1">
-                    <p><span className="text-white/50">Hospital:</span> {formData.hospitalName || '—'}</p>
-                    <p><span className="text-white/50">Admin:</span> {formData.name || '—'}</p>
-                    <p><span className="text-white/50">Beds:</span> {formData.totalBeds || '—'} total</p>
-                    <p><span className="text-white/50">Specialties:</span> {formData.hospitalSpecialties.join(', ') || '—'}</p>
+            {currentStep === 2 && (
+              <motion.div key="s2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+                <h2 className="text-lg font-extrabold font-headline">Hospital Information</h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Hospital Name</label>
+                    <input name="hospitalName" value={formData.hospitalName} onChange={handleChange} className="input-field" />
+                    {errors.hospitalName && <p className="text-red-600 text-xs mt-1">{errors.hospitalName}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Registration Number</label>
+                    <input name="registrationNumber" value={formData.registrationNumber} onChange={handleChange} className="input-field" />
+                    {errors.registrationNumber && <p className="text-red-600 text-xs mt-1">{errors.registrationNumber}</p>}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+                  <input name="hospitalAddress" value={formData.hospitalAddress} onChange={handleChange} className="input-field" />
+                  {errors.hospitalAddress && <p className="text-red-600 text-xs mt-1">{errors.hospitalAddress}</p>}
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Latitude (Optional)</label>
+                    <input name="hospitalLat" value={formData.hospitalLat} onChange={handleChange} className="input-field" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Longitude (Optional)</label>
+                    <input name="hospitalLng" value={formData.hospitalLng} onChange={handleChange} className="input-field" />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {currentStep === 3 && (
+              <motion.div key="s3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+                <h2 className="text-lg font-extrabold font-headline">Specialties &amp; Capacity</h2>
+                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  {SPECIALTIES_LIST.map((spec) => (
+                    <button
+                      key={spec}
+                      type="button"
+                      onClick={() => toggleSpecialty(spec)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        formData.hospitalSpecialties.includes(spec)
+                          ? 'bg-[#0066FF] text-white'
+                          : 'bg-[#F4F5F7] text-slate-700'
+                      }`}
+                    >
+                      {spec}
+                    </button>
+                  ))}
+                </div>
+                {errors.hospitalSpecialties && <p className="text-red-600 text-xs">{errors.hospitalSpecialties}</p>}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Total Beds</label>
+                    <input type="number" name="totalBeds" value={formData.totalBeds} onChange={handleChange} className="input-field" />
+                    {errors.totalBeds && <p className="text-red-600 text-xs mt-1">{errors.totalBeds}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Available Beds</label>
+                    <input type="number" name="availableBeds" value={formData.availableBeds} onChange={handleChange} className="input-field" />
                   </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Navigation Buttons */}
-          <div className="flex justify-between mt-8 pt-6 border-t border-white/10">
+          <div className="flex justify-between mt-7 pt-5 border-t border-slate-200/70">
             <button
               type="button"
               onClick={handleBack}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
-                currentStep === 1 ? 'opacity-0 pointer-events-none' : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
+              className={`btn-secondary text-xs flex items-center gap-1 ${currentStep === 1 ? 'invisible' : ''}`}
             >
-              <FiChevronLeft /> Back
+              <ChevronLeft className="w-4 h-4" /> Back
             </button>
-
             {currentStep < 3 ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-500/25 hover:shadow-cyan-500/40 transition-all hover:scale-[1.02]"
-              >
-                Next Step <FiChevronRight />
+              <button type="button" onClick={handleNext} className="btn-primary text-xs flex items-center gap-1">
+                Next <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading}
-                className="flex items-center gap-2 px-10 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Registering...</>
-                ) : (
-                  <><FiCheckCircle /> Complete Registration</>
-                )}
-              </motion.button>
+              <button type="button" onClick={handleSubmit} disabled={loading} className="btn-primary text-xs flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{loading ? 'Registering...' : 'Complete Registration'}</span>
+              </button>
             )}
           </div>
         </div>
 
-        {/* Sign In Link */}
-        <div className="mt-6 text-center">
-          <p className="text-white/50 text-sm">
-            Already registered?{' '}
-            <button onClick={() => navigate('/login')} className="text-sky-400 font-bold hover:text-sky-300 hover:underline transition-all">
-              Sign in
-            </button>
-          </p>
+        <div className="text-center text-xs text-slate-500">
+          Already registered?{' '}
+          <button type="button" onClick={() => navigate('/login')} className="text-[#0066FF] font-semibold hover:underline">
+            Sign in
+          </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

@@ -39,7 +39,7 @@ const AdminAppointments = () => {
       const query = statusFilter ? `?status=${statusFilter}` : '';
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/admin/appointments${query}`,
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/appointments${query}`,
         {
           headers: { 'Authorization': `Bearer ${token}` },
         }
@@ -70,7 +70,7 @@ const AdminAppointments = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/admin/appointments${query}`,
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin/appointments${query}`,
         {
           method: 'PUT',
           headers: {

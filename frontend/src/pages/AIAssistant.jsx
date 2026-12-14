@@ -1,78 +1,55 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { FaStethoscope, FaFileMedical, FaHistory, FaRobot } from 'react-icons/fa';
+import { Stethoscope, FileText } from 'lucide-react';
 import SymptomChecker from '../components/SymptomChecker';
 import ReportAnalyzer from '../components/ReportAnalyzer';
 
 const AIAssistant = () => {
   const [activeTab, setActiveTab] = useState('symptoms');
 
-  const tabs = [
-    { id: 'symptoms', label: 'Symptom Checker', icon: <FaStethoscope /> },
-    { id: 'reports', label: 'Report Analyzer', icon: <FaFileMedical /> },
-  ];
-
   return (
-    <div className="min-h-screen bg-gray-50 pt-20 pb-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="inline-flex items-center justify-center p-3 bg-blue-100 rounded-full mb-4"
-          >
-            <FaRobot className="text-3xl text-blue-600" />
-          </motion.div>
-          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">
-            MediAccess <span className="text-blue-600">AI Assistant</span>
-          </h1>
-          <p className="mt-3 text-lg text-gray-600 max-w-2xl mx-auto">
-            Get instant health insights using our advanced machine learning models and medical report analysis.
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#F4F5F7] text-[#111315] pt-28 pb-16 px-4 md:px-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Minimalist Clinical Header */}
+        <div className="bg-white rounded-[28px] border border-slate-200/70 p-7 md:p-9 shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#0066FF]">
+              MedAccess M+ Clinical AI
+            </span>
+            <h1 className="text-3xl md:text-4xl font-extrabold font-headline text-[#111315] mt-1">
+              Diagnostic Expert System<span className="text-[#0066FF]">.</span>
+            </h1>
+            <p className="text-sm text-[#5A6270] mt-1.5 max-w-xl">
+              Symptom-based triage and prescription PDF analysis powered by clinical ML &amp; Gemini.
+            </p>
+          </div>
 
-        {/* Tabs */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex p-1 bg-white rounded-xl shadow-sm border border-gray-200">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-6 py-2.5 rounded-lg font-medium transition-all duration-200 ${
-                  activeTab === tab.id
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            ))}
+          <div className="inline-flex p-1 bg-[#F4F5F7] rounded-full border border-slate-200/70 shrink-0 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab('symptoms')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold transition-all ${
+                activeTab === 'symptoms' ? 'bg-white text-[#111315] shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <Stethoscope className="w-3.5 h-3.5 text-[#0066FF]" />
+              <span>Symptom Triage</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('reports')}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold transition-all ${
+                activeTab === 'reports' ? 'bg-white text-[#111315] shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 text-[#0D7377]" />
+              <span>Prescription &amp; Report PDF</span>
+            </button>
           </div>
         </div>
 
-        {/* Content Area */}
-        <motion.div
-          key={activeTab}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.3 }}
-          className="bg-white rounded-2xl shadow-xl shadow-blue-900/5 border border-gray-100 p-6 md:p-8"
-        >
-          {activeTab === 'symptoms' ? (
-            <SymptomChecker />
-          ) : (
-            <ReportAnalyzer />
-          )}
-        </motion.div>
-
-        {/* Global Disclaimer */}
-        <div className="mt-10 p-4 rounded-xl bg-red-50 border border-red-100 text-center">
-          <p className="text-sm text-red-700 font-medium">
-            ⚠️ IMPORTANT: This AI Assistant provides information for educational purposes only. It is NOT a medical diagnosis. 
-            Always consult a licensed healthcare professional before taking any medication or making medical decisions.
-          </p>
+        {/* Workspace Card */}
+        <div className="bg-white rounded-[28px] border border-slate-200/70 p-6 md:p-9 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+          {activeTab === 'symptoms' ? <SymptomChecker /> : <ReportAnalyzer />}
         </div>
       </div>
     </div>

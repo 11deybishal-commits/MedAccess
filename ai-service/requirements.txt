@@ -1,11 +1,11 @@
 fastapi
 uvicorn
 scikit-learn
+xgboost
+lightgbm
 pandas
-pytesseract
-pdf2image
-python-multipart
-google-generativeai
-python-dotenv
 numpy
 joblib
+python-multipart
+python-dotenv
+google-genai
